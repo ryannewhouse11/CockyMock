@@ -44,7 +44,10 @@ class HostedServices {
         if (!account.matches("[a-f0-9]{32}")) throw new IllegalArgumentException("Invalid R2 account ID");
         return S3Client.builder()
                 .endpointOverride(URI.create("https://" + account + ".r2.cloudflarestorage.com"))
-                .region(Region.of("auto")).forcePathStyle(true)
+                .region(Region.of("auto"))
+                .serviceConfiguration(software.amazon.awssdk.services.s3.S3Configuration.builder()
+                        .pathStyleAccessEnabled(true).chunkedEncodingEnabled(false).build())
+                .requestChecksumCalculation(software.amazon.awssdk.core.checksums.RequestChecksumCalculation.WHEN_REQUIRED)
                 .credentialsProvider(StaticCredentialsProvider.create(AwsBasicCredentials.create(
                         required("R2_ACCESS_KEY_ID"), required("R2_SECRET_ACCESS_KEY"))))
                 .httpClientBuilder(UrlConnectionHttpClient.builder()

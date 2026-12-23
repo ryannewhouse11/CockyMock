@@ -12,6 +12,8 @@ export type Source = {
   release: string;
   page: number;
   firstLine: number;
+  series: string;
+  numbering: string;
 };
 export type Mark = {
   id: string;
@@ -22,6 +24,8 @@ export type Mark = {
   perspective: string;
   categories: string[];
   mine: boolean;
+  byline: string;
+  preceding: string | null;
   submitted: boolean;
   version: number;
   visibility: "PRIVATE" | "PENDING" | "TEAM" | "DECLINED";
@@ -37,8 +41,11 @@ export async function api<T>(path: string, data?: unknown): Promise<T> {
     options = {
       ...options,
       method: "POST",
-      headers: { "Content-Type": "application/json", [headerName]: token },
-      body: JSON.stringify(data),
+      headers:
+        data instanceof FormData
+          ? { [headerName]: token }
+          : { "Content-Type": "application/json", [headerName]: token },
+      body: data instanceof FormData ? data : JSON.stringify(data),
     };
   }
   const res = await fetch("/api/v1/" + path, options);

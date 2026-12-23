@@ -38,6 +38,7 @@ class PilotTest {
     @Autowired LoginDelivery delivery;
     @Autowired Access access;
     @MockitoBean ResendMail mail;
+    @MockitoBean com.cockymock.infrastructure.PrivateFiles files;
     UUID team=UUID.randomUUID();
     String workspace="/api/v1/workspace/"+team;
     String sources=workspace+"/sources";
@@ -130,6 +131,17 @@ class PilotTest {
         http.perform(get(page).cookie(member)).andExpect(jsonPath("$.highlights[0].quote").value("rain"));
         http.perform(get(page).cookie(captain)).andExpect(jsonPath("$.highlights").isEmpty());
         write(marks+"/"+mark+"/submit",reader,"{}").andExpect(status().isNotFound());
+        String entries=sources+"/entries";
+        String point="{\"kind\":\"THEORY\",\"title\":\"Notice\",\"body\":\"Plaintiff\"}";
+        write(entries,member,point).andExpect(status().isForbidden());
+        String theory=id(write(entries,captain,point));
+        String link="""
+            {"kind":"LINK","mark":"%s","point":"%s","title":"Supports","body":""}
+            """.formatted(mark,theory);
+        write(entries,captain,link).andExpect(status().isNotFound());
+        id(write(entries,member,link));
+        id(write(entries,member,link.replace("LINK","DIRECT").replace(theory,"").replace("\"point\":\"\",","")));
+        http.perform(get(entries).cookie(captain)).andExpect(jsonPath("$[1]").doesNotExist());
         String submitted=id(write(marks+"/"+mark+"/submit",member,"{}"));
         write(marks+"/"+mark+"/submit",member,"{}").andExpect(status().isNotFound());
         String edit="{\"note\":\"Private changes\",\"version\":1}";
@@ -138,6 +150,9 @@ class PilotTest {
         write(marks+"/"+mark+"/note",member,edit).andExpect(status().isConflict());
         http.perform(get(page).cookie(reader)).andExpect(jsonPath("$.highlights").isEmpty());
         http.perform(get(page).cookie(captain)).andExpect(jsonPath("$.highlights[0].visibility").value("PENDING"));
+        http.perform(get(entries).cookie(captain)).andExpect(jsonPath("$[1].mark").value(submitted))
+                .andExpect(jsonPath("$[2]").doesNotExist());
+        http.perform(get(entries).cookie(reader)).andExpect(jsonPath("$[1]").doesNotExist());
         String review=marks+"/"+submitted+"/review";
         write(review,member,"{\"approve\":true}").andExpect(status().isForbidden());
         write(review,captain,"{\"approve\":true}").andExpect(status().isNoContent());
@@ -148,5 +163,55 @@ class PilotTest {
         write(marks+"/"+submitted+"/note",captain,edit).andExpect(status().isNoContent());
         http.perform(get(page.replace(team.toString(),UUID.randomUUID().toString())).cookie(reader))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test void importChecksRolesAndPreservesLineNumbers() throws Exception {
+        String packet="""
+            {"series":"PACKET","release":"January","sections":[{"title":"Statement","text":"one\\ntwo","lines":["3:29","4:30"]}]}
+            """;
+        write(sources+"/import",member,packet).andExpect(status().isForbidden());
+        write(sources+"/import",captain,packet.replace("4:30","bad")).andExpect(status().isBadRequest());
+        id(write(sources+"/import",captain,packet));
+        write(sources+"/import",captain,packet).andExpect(status().isConflict());
+        http.perform(get(sources+"/library").cookie(reader)).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].source.numbering").value("3:29,4:30"));
+    }
+
+    @Test void pdfAccessRequiresMembershipAndCaptainUpload() throws Exception {
+        var packet=new org.springframework.mock.web.MockMultipartFile("packet","data.json","application/json","""
+            {"series":"MRE","release":"Test","sections":[{"title":"Rule","text":"example","lines":["1:1"]}]}
+            """.getBytes());
+        var file=new org.springframework.mock.web.MockMultipartFile("file","test.pdf","application/pdf","%PDF-test".getBytes());
+        http.perform(multipart(sources+"/pdf").file(packet).file(file).secure(true)
+            .cookie(csrf,member).header("X-XSRF-TOKEN",header)).andExpect(status().isForbidden());
+        verifyNoInteractions(files);
+        String source=id(http.perform(multipart(sources+"/pdf").file(packet).file(file).secure(true)
+            .cookie(csrf,captain).header("X-XSRF-TOKEN",header)));
+        verify(files).upload(any(),any());
+        http.perform(get(sources+"/"+source+"/pdf")).andExpect(status().isForbidden());
+        verify(files,never()).download(any());
+    }
+
+    @Test void privateReplacementDoesNotMoveOriginal() throws Exception {
+        String first=id(write(sources,captain,"""
+            {"title":"Test","release":"A","page":1,"firstLine":1,"text":"old"}
+            """));
+        String mark=id(write(sources+"/"+first+"/highlights",member,"""
+            {"start":0,"end":3,"categories":["BIAS"],"perspective":"PLAINTIFF"}
+            """));
+        UUID doc=db.queryForObject("SELECT document_id FROM source_revisions WHERE id=?",UUID.class,UUID.fromString(first));
+        String next=id(write(sources,captain,"""
+            {"title":"Test","release":"B","document":"%s","page":2,"firstLine":1,"text":"new"}
+            """.formatted(doc)));
+        String body="""
+            {"original":"%s","version":1,"start":0,"end":3}
+            """.formatted(mark);
+        String url=sources+"/"+next+"/replace";
+        write(url,captain,body).andExpect(status().isConflict());
+        id(write(url,member,body));
+        write(url,member,body).andExpect(status().isConflict());
+        http.perform(get(sources+"/"+next).cookie(member)).andExpect(jsonPath("$.highlights[0].quote").value("new"));
+        http.perform(get(sources+"/"+first).cookie(member)).andExpect(jsonPath("$.highlights[0].quote").value("old"));
+        http.perform(get(sources+"/"+next).cookie(captain)).andExpect(jsonPath("$.highlights").isEmpty());
     }
 }
