@@ -1,3 +1,17 @@
+import { Glyph } from "./navigation";
+import {
+  CircleCheck,
+  CalendarPlus,
+  ArrowUpRight,
+  Bell,
+  UserRound,
+  History,
+  MapPin,
+  Users,
+  CalendarClock,
+  ListPlus,
+  Video,
+} from "lucide-react";
 import { useState, useEffect, type FormEvent, type ReactNode } from "react";
 import { api } from "./api";
 import photo from "../../public/assets/cockymock-team.jpg";
@@ -230,7 +244,9 @@ export function Today({ plan: p, tab }: WorkProps) {
       <div className="launch">
         <section className="dueList library">
           <div className="sectionhead">
-            <h2>My assignments</h2>
+            <h2>
+              <CircleCheck size={20} /> My assignments
+            </h2>
             <button onClick={() => tab("Assignments")}>
               View all <ArrowRight size={16} />
             </button>
@@ -325,7 +341,10 @@ function Schedule({ plan: p, captain, post, base }: WorkProps) {
       <small>All times are Eastern. Weekly events follow daylight saving time.</small>
       {captain && (
         <details className="panel">
-          <summary>Schedule an event</summary>
+          <summary>
+            <CalendarPlus size={17} />
+            Schedule an event
+          </summary>
           <form
             onSubmit={(e) => {
               const d = form(e),
@@ -383,6 +402,18 @@ function Schedule({ plan: p, captain, post, base }: WorkProps) {
         const response = p.responses.find((x) => x.event === e.id && x.person === p.me);
         return (
           <article className="eventCard" id={"event-" + e.id} key={e.id}>
+            <div className="dateTile">
+              <small>
+                {new Date(e.starts).toLocaleString("en-US", {
+                  timeZone: "America/New_York",
+                  month: "short",
+                })}
+              </small>
+              {new Date(e.starts).toLocaleString("en-US", {
+                timeZone: "America/New_York",
+                day: "numeric",
+              })}
+            </div>
             <small>
               {e.category} · {date(e.starts)} – {date(e.ends)} ET
             </small>
@@ -390,10 +421,14 @@ function Schedule({ plan: p, captain, post, base }: WorkProps) {
               {e.title}
               {e.cancelled ? " · Cancelled" : ""}
             </h2>
-            <p>{e.venue}</p>
+            {e.venue && (
+              <p>
+                <MapPin size={15} /> {e.venue}
+              </p>
+            )}
             {e.zoom && !e.cancelled && (
               <a className="join" target="_blank" rel="noreferrer" href={e.zoom}>
-                Join Zoom practice ↗
+                <Video size={17} /> Join Zoom practice <ArrowUpRight size={16} />
               </a>
             )}
             <p className="prose">{e.agenda}</p>
@@ -405,7 +440,10 @@ function Schedule({ plan: p, captain, post, base }: WorkProps) {
                 </small>
                 {!past && (
                   <details>
-                    <summary>RSVP or request an absence</summary>
+                    <summary>
+                      <CircleCheck size={17} />
+                      RSVP or request an absence
+                    </summary>
                     <form onSubmit={(ev) => void post("/attendance", { ...form(ev), event: e.id })}>
                       <label>
                         Response
@@ -425,7 +463,10 @@ function Schedule({ plan: p, captain, post, base }: WorkProps) {
                 )}
                 {captain && (
                   <details>
-                    <summary>Take attendance</summary>
+                    <summary>
+                      <Users size={17} />
+                      Take attendance
+                    </summary>
                     {p.roster.map((r) => {
                       const a = p.responses.find((x) => x.event === e.id && x.person === r.id);
                       return (
@@ -489,7 +530,10 @@ function Schedule({ plan: p, captain, post, base }: WorkProps) {
         );
       })}
       <details className="panel">
-        <summary>Subscribe in Google Calendar</summary>
+        <summary>
+          <CalendarClock size={17} />
+          Subscribe in Google Calendar
+        </summary>
         <p>
           Use Google Calendar’s “From URL” option. The private feed includes dates and event types
           only. Generating another URL revokes the previous one.
@@ -675,7 +719,10 @@ function Assignments({ plan: p, base, captain, post }: WorkProps) {
       </div>
       {staff && (
         <details className="panel">
-          <summary>Create assignment</summary>
+          <summary>
+            <ListPlus size={17} />
+            Create assignment
+          </summary>
           <label>
             Reuse a template
             <select
@@ -793,7 +840,7 @@ function Assignments({ plan: p, base, captain, post }: WorkProps) {
           post(path, { operation, text, requested, person: t.person, version: t.version });
         const due = t.extension || t.due;
         return (
-          <article id={"task-" + key} key={key}>
+          <article className="taskCard" id={"task-" + key} key={key}>
             <small>
               {p.roster.find((r) => r.id === t.person)?.name} · {t.stage}{" "}
               {t.late
@@ -978,7 +1025,9 @@ function Roster({ plan: p, captain, base, post }: WorkProps) {
     <>
       <article className="directory">
         <div className="bar">
-          <h2>Team directory</h2>
+          <h2>
+            <Users size={22} /> Team directory
+          </h2>
           <input
             type="search"
             placeholder="Find a teammate"
@@ -1086,7 +1135,10 @@ function Roster({ plan: p, captain, base, post }: WorkProps) {
         </div>
       </article>
       <details className="panel">
-        <summary>Edit my profile</summary>
+        <summary>
+          <UserRound size={17} />
+          Edit my profile
+        </summary>
         <label>
           Profile photo
           <input
@@ -1166,7 +1218,10 @@ function Roster({ plan: p, captain, base, post }: WorkProps) {
         {error && <p role="alert">{error}</p>}
       </details>
       <details className="panel">
-        <summary>Email preferences</summary>
+        <summary>
+          <Bell size={17} />
+          Email preferences
+        </summary>
         <form
           onSubmit={(e) => {
             const d = form(e);
@@ -1232,7 +1287,10 @@ function Roster({ plan: p, captain, base, post }: WorkProps) {
           if (e.currentTarget.open) void api<typeof archive>(base + "/archive").then(load);
         }}
       >
-        <summary>My previous team notes</summary>
+        <summary>
+          <History size={17} />
+          My previous team notes
+        </summary>
         {!archive.length && <p>No earlier notes available.</p>}
         {archive.map((a, i) => (
           <section key={i}>
@@ -1251,7 +1309,7 @@ export function Planning(props: WorkProps) {
   const { view, tab } = props;
   if (view === "Team")
     return (
-      <div className="flow">
+      <div className="flow teamGrid">
         <Roster {...props} />
       </div>
     );
@@ -1264,6 +1322,7 @@ export function Planning(props: WorkProps) {
       <nav aria-label="Team planner" className="tabs bar">
         {["Schedule", "Availability", "Attendance", "Assignments"].map((t) => (
           <button key={t} aria-pressed={view === t} onClick={() => tab(t)}>
+            <Glyph name={t} />
             {t}
           </button>
         ))}

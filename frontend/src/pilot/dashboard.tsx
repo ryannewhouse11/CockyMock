@@ -1,16 +1,13 @@
 import {
-  ArrowRight,
-  BookOpen,
-  FileText,
-  Scale,
-  PenLine,
-  MessageCircle,
-  Plus,
-  Search,
-  ChevronRight,
-  History,
-  Highlighter,
+  FileStack,
+  BookMarked,
+  Gavel,
+  FolderOpen,
+  NotebookTabs,
+  FileSignature,
+  MessagesSquare,
 } from "lucide-react";
+import { ArrowRight, Scale, Plus, Search, ChevronRight, History } from "lucide-react";
 import type { Page } from "./api";
 import { current, type Entry } from "./board";
 
@@ -42,7 +39,7 @@ export function Dashboard({
   );
   const links = [
     {
-      icon: Highlighter,
+      icon: NotebookTabs,
       title: "Witness overview",
       detail: highlights.length
         ? highlights.length + (highlights.length === 1 ? " saved highlight" : " saved highlights")
@@ -56,7 +53,7 @@ export function Dashboard({
       dest: "Compare",
     },
     {
-      icon: PenLine,
+      icon: FileSignature,
       title: "Examinations",
       detail: drafts.length
         ? drafts.length + (drafts.length === 1 ? " private question" : " private questions")
@@ -64,7 +61,7 @@ export function Dashboard({
       dest: "Exams",
     },
     {
-      icon: MessageCircle,
+      icon: MessagesSquare,
       title: "Captain questions",
       detail: questions.length
         ? questions.length + " awaiting a response"
@@ -77,7 +74,9 @@ export function Dashboard({
       <div className="homegrid">
         <section className="library">
           <div className="sectionhead">
-            <h2>Case materials</h2>
+            <h2>
+              <FolderOpen size={20} /> Case materials
+            </h2>
             {captain && (
               <button className="primary" onClick={() => upload("PACKET")}>
                 <Plus size={17} />
@@ -96,7 +95,7 @@ export function Dashboard({
               {(["PACKET", "MRE", "AMTA", "MANUAL"] as const).map((series, i) => {
                 const docs = latest.filter((p) => p.source.series === series);
                 if (!docs.length && series === "MANUAL") return null;
-                const Icon = i === 0 ? BookOpen : FileText;
+                const Icon = [FileStack, BookMarked, Gavel, FolderOpen][i];
                 const title = [
                   "Case packet",
                   "Midlands Rules of Evidence",
@@ -151,10 +150,14 @@ export function Dashboard({
           )}
         </section>
         <section className="shortcuts">
-          <h2>Trial preparation</h2>
+          <h2>
+            <Scale size={20} /> Trial preparation
+          </h2>
           {links.map(({ icon: Icon, title, detail, dest }) => (
             <button className="rowlink" key={title} onClick={() => tab(dest)}>
-              <Icon />
+              <span className="tile">
+                <Icon size={21} />
+              </span>
               <span>
                 {title}
                 <small>{detail}</small>

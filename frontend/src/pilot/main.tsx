@@ -1,3 +1,4 @@
+import { Glyph } from "./navigation";
 import { useState, useEffect, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
 import { api, type Account } from "./api";
@@ -7,6 +8,7 @@ import "./workspace.css";
 import crest from "../../public/assets/cockymock-block-c.png";
 import photo from "../../public/assets/cockymock-team.jpg";
 import "./design.css";
+import "./studio.css";
 import { ArrowRight, LogOut, Search, ChevronDown, ClipboardList, Menu, X } from "lucide-react";
 const destinations = [
   "Home",
@@ -17,6 +19,8 @@ const destinations = [
   "Reader",
   "Overview",
   "Compare",
+  "Complaint",
+  "Theories",
   "Changes",
   "Exams",
   "Writing",
@@ -176,7 +180,14 @@ function Pilot() {
                       key={t}
                       aria-pressed={
                         t === "Case room"
-                          ? ["Reader", "Overview", "Compare", "Changes"].includes(view)
+                          ? [
+                              "Reader",
+                              "Overview",
+                              "Compare",
+                              "Complaint",
+                              "Theories",
+                              "Changes",
+                            ].includes(view)
                           : t === "Schedule"
                             ? ["Schedule", "Assignments", "Attendance", "Availability"].includes(
                                 view,
@@ -189,6 +200,7 @@ function Pilot() {
                       }
                       onClick={() => tab(t === "Case room" ? "Reader" : t)}
                     >
+                      <Glyph name={t} />
                       {t}
                     </button>
                   ),

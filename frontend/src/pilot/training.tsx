@@ -1,3 +1,4 @@
+import { GraduationCap, ListPlus, Import, History, CircleCheck, Target } from "lucide-react";
 import { useState, useEffect } from "react";
 import { api } from "./api";
 import { date, form, options } from "./planning";
@@ -138,6 +139,26 @@ export function Training({ root, run, plan, captain, name, links }: Context) {
   const active = links[card % Math.max(links.length, 1)];
   return (
     <>
+      <div className="studyStats noPrint">
+        <div>
+          <GraduationCap />
+          <span>
+            Practice sets<strong>{data.quizzes.length}</strong>
+          </span>
+        </div>
+        <div>
+          <CircleCheck />
+          <span>
+            My graded attempts<strong>{scores(plan.me).length}</strong>
+          </span>
+        </div>
+        <div>
+          <Target />
+          <span>
+            Topics to review<strong>{missed.size}</strong>
+          </span>
+        </div>
+      </div>
       {missed.size > 0 && (
         <article>
           <h3>Review next</h3>
@@ -192,7 +213,10 @@ export function Training({ root, run, plan, captain, name, links }: Context) {
         </details>
       )}
       <details className="panel noPrint">
-        <summary>Import human-authored questions</summary>
+        <summary>
+          <Import size={17} />
+          Import human-authored questions
+        </summary>
         <form
           onSubmit={(e) => {
             const f = form(e);
@@ -246,7 +270,10 @@ export function Training({ root, run, plan, captain, name, links }: Context) {
         </form>
       </details>
       <details className="panel noPrint" key={copy?.id || "new"} open={!!copy}>
-        <summary>{copy ? "Create a revised copy" : "Create practice set"}</summary>
+        <summary>
+          <ListPlus size={17} />
+          {copy ? "Create a revised copy" : "Create practice set"}
+        </summary>
         <form
           onSubmit={(e) => {
             const el = e.currentTarget,
@@ -399,71 +426,76 @@ export function Training({ root, run, plan, captain, name, links }: Context) {
           <button className="primary">Save practice set</button>
         </form>
       </details>
-      {data.quizzes.map((q) => {
-        const mine = data.attempts.filter((x) => x.quiz === q.id && x.person === plan.me),
-          pending = mine.some((a) => !a.finished);
-        return (
-          <article key={q.id}>
-            <small>
-              {q.private ? "Personal" : "Team"} · {q.state} · {q.size}{" "}
-              {q.size === 1 ? "question" : "questions"} ·{" "}
-              {q.minutes ? q.minutes + " minutes" : "Untimed"}
-            </small>
-            <h3>{q.title}</h3>
-            <div className="bar">
-              {q.state === "Published" && (!q.assigned.length || q.assigned.includes(plan.me)) && (
-                <button
-                  className="primary"
-                  disabled={!pending && !!q.attempt_limit && mine.length >= q.attempt_limit}
-                  onClick={() =>
-                    run(async () => start(await api(root + "/" + q.id + "/start", {})))
-                  }
-                >
-                  {pending ? "Resume attempt" : "Start practice"}
-                </button>
-              )}
-              {q.questions && (
-                <>
-                  <button
-                    onClick={() => {
-                      duplicate(q);
-                      count(q.size);
-                      window.scrollTo(0, 0);
-                    }}
-                  >
-                    Revise a copy
-                  </button>
-                  {(q.state === "Archived" ? ["Draft"] : ["Published", "Closed", "Archived"])
-                    .filter((k) => k !== q.state)
-                    .map((k) => (
-                      <button
-                        key={k}
-                        onClick={() =>
-                          run(async () => {
-                            await api(root + "/" + q.id + "/state/" + k, {});
-                            await load();
-                          })
-                        }
-                      >
-                        {
-                          (
-                            {
-                              Draft: "Restore draft",
-                              Published: "Publish",
-                              Closed: "Close",
-                              Archived: "Archive",
-                            } as Record<string, string>
-                          )[k]
-                        }
-                      </button>
-                    ))}
-                </>
-              )}
-            </div>
-          </article>
-        );
-      })}
-      <h3>Attempt history</h3>
+      <div className="quizShelf">
+        {data.quizzes.map((q) => {
+          const mine = data.attempts.filter((x) => x.quiz === q.id && x.person === plan.me),
+            pending = mine.some((a) => !a.finished);
+          return (
+            <article key={q.id}>
+              <small>
+                {q.private ? "Personal" : "Team"} · {q.state} · {q.size}{" "}
+                {q.size === 1 ? "question" : "questions"} ·{" "}
+                {q.minutes ? q.minutes + " minutes" : "Untimed"}
+              </small>
+              <h3>{q.title}</h3>
+              <div className="bar">
+                {q.state === "Published" &&
+                  (!q.assigned.length || q.assigned.includes(plan.me)) && (
+                    <button
+                      className="primary"
+                      disabled={!pending && !!q.attempt_limit && mine.length >= q.attempt_limit}
+                      onClick={() =>
+                        run(async () => start(await api(root + "/" + q.id + "/start", {})))
+                      }
+                    >
+                      {pending ? "Resume attempt" : "Start practice"}
+                    </button>
+                  )}
+                {q.questions && (
+                  <>
+                    <button
+                      onClick={() => {
+                        duplicate(q);
+                        count(q.size);
+                        window.scrollTo(0, 0);
+                      }}
+                    >
+                      Revise a copy
+                    </button>
+                    {(q.state === "Archived" ? ["Draft"] : ["Published", "Closed", "Archived"])
+                      .filter((k) => k !== q.state)
+                      .map((k) => (
+                        <button
+                          key={k}
+                          onClick={() =>
+                            run(async () => {
+                              await api(root + "/" + q.id + "/state/" + k, {});
+                              await load();
+                            })
+                          }
+                        >
+                          {
+                            (
+                              {
+                                Draft: "Restore draft",
+                                Published: "Publish",
+                                Closed: "Close",
+                                Archived: "Archive",
+                              } as Record<string, string>
+                            )[k]
+                          }
+                        </button>
+                      ))}
+                  </>
+                )}
+              </div>
+            </article>
+          );
+        })}
+      </div>
+      <h3>
+        <History size={18} /> Attempt history
+      </h3>
       {data.attempts
         .filter((a) => a.finished)
         .map((a) => {
