@@ -64,21 +64,43 @@ function group(p: Page, pages: Page[]) {
     return "Pleadings & law";
   return "Case materials";
 }
+// Keep the underlying library in release order for current() and citation review.
+const sections = [
+  "Witnesses",
+  "Pleadings & law",
+  "Exhibits",
+  "Case materials",
+  "Rules of evidence",
+  "AMTA rulebook",
+  "Earlier releases",
+];
+export function packetIndex(pages: Page[]) {
+  return pages
+    .map((page) => ({ page, section: group(page, pages) }))
+    .sort((a, b) => sections.indexOf(a.section) - sections.indexOf(b.section));
+}
+export function startingPage(index: ReturnType<typeof packetIndex>) {
+  const witnesses = index.filter((row) => row.section === "Witnesses");
+  return (
+    witnesses.find(({ page }) => page.highlights.some((h) => h.visibility === "PRIVATE"))?.page ??
+    witnesses.find(({ page }) => page.highlights.some((h) => h.visibility === "TEAM"))?.page ??
+    index[0]?.page
+  );
+}
 export function PacketTree({
-  pages,
+  index,
   page,
   open,
 }: {
-  pages: Page[];
+  index: ReturnType<typeof packetIndex>;
   page: Page;
   open: (p: Page) => void;
 }) {
   const [value, set] = useState("");
   const q = value.trim().toLowerCase();
   const buckets = new Map<string, Page[]>();
-  for (const p of pages) {
+  for (const { page: p, section: title } of index) {
     if (![p.source.title, p.source.release].join(" ").toLowerCase().includes(q)) continue;
-    const title = group(p, pages);
     if (!buckets.has(title)) buckets.set(title, []);
     buckets.get(title)!.push(p);
   }
@@ -99,34 +121,32 @@ export function PacketTree({
         />
       </label>
       {!buckets.size && <p>No matching sections.</p>}
-      {Array.from(buckets)
-        .sort(([a], [b]) => Number(a === "Earlier releases") - Number(b === "Earlier releases"))
-        .map(([name, items]) => (
-          <details key={name} open={!!q || items.includes(page) || name === "Witnesses"}>
-            <summary>
-              <FolderOpen size={16} />
-              {name}
-              <small>{items.length}</small>
-            </summary>
-            {items.map((p) => (
-              <button
-                key={p.source.id}
-                aria-current={p === page ? "page" : undefined}
-                onClick={() => {
-                  open(p);
-                  set("");
-                }}
-              >
-                <FileText size={15} />
-                <span>
-                  {p.source.title}
-                  {name === "Earlier releases" && <small>{p.source.release}</small>}
-                </span>
-                {p === page && <ChevronRight size={15} />}
-              </button>
-            ))}
-          </details>
-        ))}
+      {Array.from(buckets).map(([name, items]) => (
+        <details key={name} open={!!q || items.includes(page) || name === "Witnesses"}>
+          <summary>
+            <FolderOpen size={16} />
+            {name}
+            <small>{items.length}</small>
+          </summary>
+          {items.map((p) => (
+            <button
+              key={p.source.id}
+              aria-current={p === page ? "page" : undefined}
+              onClick={() => {
+                open(p);
+                set("");
+              }}
+            >
+              <FileText size={15} />
+              <span>
+                {p.source.title}
+                {name === "Earlier releases" && <small>{p.source.release}</small>}
+              </span>
+              {p === page && <ChevronRight size={15} />}
+            </button>
+          ))}
+        </details>
+      ))}
     </nav>
   );
 }
