@@ -1,0 +1,697 @@
+import { useEffect, useState, useRef } from "react";
+import { api } from "./api";
+import { date, form, options } from "./planning";
+import type { Context } from "./tools";
+type Block = {
+  id: string;
+  section: string;
+  prompt: string;
+  answer: string;
+  notes: string;
+  objection: string;
+  yes: string;
+  no: string;
+  evidence: string | null;
+};
+type Doc = {
+  id: string;
+  author: string;
+  editable: boolean;
+  template: boolean;
+  title: string;
+  kind: string;
+  side: string;
+  target: number;
+  actual: number;
+  shared: boolean;
+  editors: string[];
+  presenter: string;
+  approved: number;
+  version: number;
+  removed: string;
+};
+type Shelf = {
+  documents: Doc[];
+  budgets: { side: string; category: string; seconds: number }[];
+  alternates: boolean;
+};
+type Version = { at: string; author: string; version: number; blocks: Block[] };
+type Detail = {
+  versions: Version[];
+  comments: { id: string; parent: string; body: string; author: string; suggestion: boolean }[];
+  people: { person: string; block: string; cursor_position: number }[];
+  times: { block: string; seconds: number; at: string }[];
+};
+const blank = (): Block => ({
+  id: crypto.randomUUID(),
+  section: "",
+  prompt: "",
+  answer: "",
+  notes: "",
+  objection: "",
+  yes: "",
+  no: "",
+  evidence: null,
+});
+const sides = ["PLAINTIFF", "DEFENSE"];
+export function Writing(ctx: Context) {
+  const { run, root, plan, captain, name } = ctx;
+  const [data, set] = useState<Shelf>(),
+    [id, select] = useState("");
+  async function load() {
+    set(await api(root));
+  }
+  useEffect(() => {
+    run(load);
+  }, [root]);
+  if (!data) return <p>Loading writing desk…</p>;
+  const d = data.documents.find((x) => x.id === id);
+  if (d && !d.removed)
+    return (
+      <Editor
+        key={d.id}
+        {...ctx}
+        d={d}
+        reload={load}
+        close={() => {
+          select("");
+          run(load);
+        }}
+      />
+    );
+  const kinds = [
+    "DIRECT",
+    "CROSS",
+    "OPENING",
+    "CLOSING",
+    "PRETRIAL",
+    "WITNESS",
+    ...(data.alternates ? ["ALTERNATE"] : []),
+  ];
+  return (
+    <>
+      <details className="panel noPrint">
+        <summary>New document</summary>
+        <form
+          onSubmit={(e) => {
+            const f = form(e);
+            run(async () => {
+              const blocks = f.source
+                ? (await api<Detail>(root + "/" + f.source)).versions[0].blocks
+                : [blank()];
+              const uuid = await api<string>(root, {
+                title: f.title,
+                kind: f.kind,
+                side: f.side,
+                template: !!f.template,
+                shared: !!f.shared || !!f.template,
+                editors: [],
+                target: 0,
+                blocks,
+              });
+              await load();
+              select(uuid);
+            });
+          }}
+        >
+          <label>
+            Document title
+            <input required name="title" />
+          </label>
+          <div className="pair">
+            <label>
+              Type
+              <select name="kind">
+                {kinds.map((k) => (
+                  <option key={k}>{k}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Side
+              <select name="side">
+                {sides.map((k) => (
+                  <option key={k}>{k}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <label>
+            Start from
+            <select name="source">
+              <option value="">Blank page</option>
+              {data.documents
+                .filter((x) => x.template && !x.removed)
+                .map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.title}
+                  </option>
+                ))}
+            </select>
+          </label>
+          <label>
+            <input name="shared" type="checkbox" /> Share with team
+          </label>
+          {captain && (
+            <label>
+              <input name="template" type="checkbox" /> Create a shared template
+            </label>
+          )}
+          <button className="primary">Create document</button>
+        </form>
+      </details>
+      {captain && (
+        <details className="panel noPrint">
+          <summary>Time budgets and alternates</summary>
+          <form
+            onSubmit={(e) => {
+              const f = form(e);
+              run(async () => {
+                await api(root + "/budget", {
+                  ...f,
+                  seconds: +f.seconds,
+                  alternates: !!f.alternates,
+                });
+                await load();
+              });
+            }}
+          >
+            <label>
+              Side
+              <select name="side">
+                {sides.map((k) => (
+                  <option key={k}>{k}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Category
+              <select name="category">
+                {kinds.map((k) => (
+                  <option key={k}>{k}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Seconds
+              <input type="number" name="seconds" required min="1" />
+            </label>
+            <label>
+              <input type="checkbox" name="alternates" defaultChecked={data.alternates} /> Enable
+              alternate exams
+            </label>
+            <button>Set budget</button>
+          </form>
+        </details>
+      )}
+      {data.budgets.map((b) => {
+        const used = data.documents
+          .filter(
+            (x) =>
+              x.side === b.side && x.kind === b.category && x.shared && !x.removed && !x.template,
+          )
+          .reduce((a, x) => a + (x.actual || x.target), 0);
+        return (
+          <p key={b.side + b.category}>
+            {b.side} · {b.category} · {used} / {b.seconds} seconds{" "}
+            {used > b.seconds ? "· Over budget" : ""}
+          </p>
+        );
+      })}
+      {data.documents.map((x) => (
+        <article key={x.id}>
+          <small>
+            {x.shared ? "Team" : "Private"} · {x.side} · {x.kind} {x.template ? "· Template" : ""}
+          </small>
+          <h3>{x.title}</h3>
+          <p>
+            {name(x.presenter || x.author)} ·{" "}
+            {x.approved === x.version ? "Approved" : "Revision " + x.version}
+          </p>
+          {x.removed ? (
+            <button
+              onClick={() =>
+                run(async () => {
+                  await api(root + "/" + x.id + "/archive/true", {});
+                  await load();
+                })
+              }
+            >
+              Restore
+            </button>
+          ) : (
+            <button onClick={() => select(x.id)}>Open document</button>
+          )}
+        </article>
+      ))}
+    </>
+  );
+}
+function Editor({
+  d,
+  root,
+  name,
+  plan,
+  links,
+  run,
+  captain,
+  close,
+  reload,
+}: Context & { d: Doc; close: () => void; reload: () => Promise<void> }) {
+  const url = root + "/" + d.id;
+  const [detail, set] = useState<Detail>(),
+    [blocks, update] = useState<Block[]>([]),
+    [version, rev] = useState(0),
+    [error, warn] = useState(""),
+    [saving, wait] = useState(false),
+    [focus, point] = useState(0),
+    [query, find] = useState(""),
+    [show, toggle] = useState(true),
+    [present, mode] = useState(false),
+    [start, time] = useState(0),
+    [elapsed, tick] = useState(0);
+  const saved = useRef<Block[]>([]),
+    cursor = useRef({ block: "", position: 0 });
+  const dirty = version > 0 && saved.current !== blocks;
+  function accept(v: Version) {
+    saved.current = v.blocks;
+    update(v.blocks);
+    rev(v.version);
+    warn("");
+  }
+  async function refresh() {
+    const v = await api<Detail>(url);
+    set(v);
+    return v.versions[0];
+  }
+  useEffect(() => {
+    run(async () => accept(await refresh()));
+  }, [url]);
+  useEffect(() => {
+    if (!dirty) return;
+    function guard(e: BeforeUnloadEvent) {
+      e.preventDefault();
+      e.returnValue = true;
+    }
+    function protect(e: MouseEvent) {
+      if (
+        (e.target as Element).closest("header,nav,.tabs") &&
+        !confirm("Leave and discard unsaved changes?")
+      ) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }
+    window.addEventListener("beforeunload", guard);
+    document.addEventListener("click", protect, true);
+    return () => {
+      window.removeEventListener("beforeunload", guard);
+      document.removeEventListener("click", protect, true);
+    };
+  }, [dirty]);
+  useEffect(() => {
+    if (!dirty || saving || error) return;
+    const timer = setTimeout(async () => {
+      wait(true);
+      try {
+        const v = await api<number>(url + "/save", { version, blocks });
+        saved.current = blocks;
+        rev(v);
+        await refresh();
+      } catch (e) {
+        warn((e as Error).message);
+        await refresh().catch(() => {});
+      } finally {
+        wait(false);
+      }
+    }, 950);
+    return () => clearTimeout(timer);
+  }, [dirty, blocks, saving, error, version, url]);
+  useEffect(() => {
+    if (!version || saving) return;
+    let active = true;
+    const timer = setInterval(async () => {
+      try {
+        const [p] = await api<{ version: number; comments: number; people: Detail["people"] }[]>(
+          url + "/presence",
+          cursor.current,
+        );
+        if (!active) return;
+        if (p.version !== version || p.comments !== detail?.comments.length) {
+          const v = await api<Detail>(url);
+          if (!active) return;
+          set(v);
+          if (p.version !== version) {
+            if (!dirty) accept(v.versions[0]);
+            else warn("Revision conflict. Compare versions.");
+          }
+        } else set((old) => old && { ...old, people: p.people });
+      } catch {
+        if (active) warn("Connection interrupted. Check your access and retry.");
+      }
+    }, 6000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [version, saving, dirty, detail?.comments.length, url]);
+  useEffect(() => {
+    if (!start) return;
+    const timer = setInterval(() => tick(Math.floor((Date.now() - start) / 1000)), 250);
+    return () => clearInterval(timer);
+  }, [start]);
+  if (!detail || !blocks.length) return <p>Opening document…</p>;
+  const latest = detail.versions[0],
+    edit = d.editable && !present,
+    locked = dirty || saving || !!error;
+  function patch(i: number, changes: Partial<Block>) {
+    update(blocks.map((b, j) => (j === i ? { ...b, ...changes } : b)));
+  }
+  function move(i: number, j: number) {
+    const next = blocks.slice();
+    next.splice(j, 0, ...next.splice(i, 1));
+    update(next);
+    point(j);
+  }
+  function post(path: string, value = {}, el?: HTMLFormElement) {
+    run(async () => {
+      await api(url + "/" + path, value);
+      el?.reset();
+      await refresh();
+      await reload();
+    });
+  }
+  const words = blocks
+    .map((b) => b.prompt + " " + b.answer)
+    .join(" ")
+    .split(/\s+/)
+    .filter(Boolean).length;
+  return (
+    <>
+      <div className="bar noPrint">
+        <button disabled={locked} onClick={close}>
+          All documents
+        </button>
+        <button onClick={() => mode(!present)}>{present ? "Return to desk" : "Rehearse"}</button>
+        <button onClick={() => toggle(!show)}>{show ? "Hide answers" : "Show answers"}</button>
+        <button
+          disabled={!!start && !elapsed}
+          onClick={() => {
+            if (start) {
+              post("time", { seconds: elapsed, block: "" });
+              time(0);
+            } else {
+              time(Date.now());
+              tick(0);
+            }
+          }}
+        >
+          {start ? "Record " + elapsed + "s" : "Start timer"}
+        </button>
+      </div>
+      <h3>{d.title}</h3>
+      <small>
+        {d.side} · {d.kind} · {words} words · ~{Math.ceil((words * 60) / 130)}s at 130 wpm{" "}
+        {d.target ? "· Target " + d.target + "s" : ""} ·{" "}
+        {dirty ? "Unsaved changes" : saving ? "Saving…" : "Saved v" + version}{" "}
+        {d.approved === version ? "· Approved" : ""}
+      </small>
+      {detail.people.map((p) => (
+        <small key={p.person}>
+          {name(p.person)} · section {blocks.findIndex((b) => b.id === p.block) + 1} · character{" "}
+          {p.cursor_position}
+        </small>
+      ))}
+      {error && (
+        <article role="alert">
+          {error}
+          {latest.version !== version ? (
+            <>
+              <h4>Latest saved copy</h4>
+              {latest.blocks.map((b) => (
+                <p key={b.id}>
+                  {b.section} {b.prompt} {b.answer} {b.notes} {b.objection} {b.yes} {b.no}
+                </p>
+              ))}
+              <button onClick={() => accept(latest)}>Discard my edits and load latest</button>
+              <button
+                onClick={() => {
+                  rev(latest.version);
+                  warn("");
+                }}
+              >
+                Save my edited copy as next revision
+              </button>
+            </>
+          ) : (
+            <button onClick={() => warn("")}>Retry</button>
+          )}
+        </article>
+      )}
+      <div className={present ? "flow" : "writingGrid"}>
+        <section className="flow">
+          {blocks.map((b, i) => {
+            const source = links.find((x) => x.id === b.evidence);
+            return (
+              <article key={b.id} onFocus={() => point(i)}>
+                {edit ? (
+                  <>
+                    <div className="bar noPrint">
+                      <b>{i + 1}</b>
+                      <button disabled={!i} onClick={() => move(i, i - 1)}>
+                        Move up
+                      </button>
+                      <button disabled={i === blocks.length - 1} onClick={() => move(i, i + 1)}>
+                        Move down
+                      </button>
+                      <button
+                        disabled={blocks.length === 1}
+                        onClick={() => {
+                          update(blocks.filter((x) => x !== b));
+                          point(0);
+                        }}
+                      >
+                        Remove
+                      </button>
+                    </div>
+                    {(["section", "prompt", "answer", "objection", "yes", "no", "notes"] as const)
+                      .filter(
+                        (k) =>
+                          (show || k !== "answer") &&
+                          (d.kind === "CROSS" || !["yes", "no"].includes(k)),
+                      )
+                      .map((k) => (
+                        <label key={k} className="noPrint">
+                          {k === "prompt"
+                            ? "Question or script"
+                            : k === "yes" || k === "no"
+                              ? "If " + k
+                              : k[0].toUpperCase() + k.slice(1)}
+                          <textarea
+                            rows={k === "prompt" ? 4 : 1}
+                            value={b[k]}
+                            onSelect={(e) =>
+                              (cursor.current = {
+                                block: b.id,
+                                position: e.currentTarget.selectionStart,
+                              })
+                            }
+                            onChange={(e) => patch(i, { [k]: e.target.value })}
+                          />
+                        </label>
+                      ))}
+                  </>
+                ) : null}
+                <div className={edit ? "onlyPrint" : ""}>
+                  <h4>{b.section}</h4>
+                  <p>
+                    <strong>
+                      {i + 1}. {b.prompt}
+                    </strong>
+                  </p>
+                  {show && <p>{b.answer}</p>}
+                  {b.yes && <p>Yes · {b.yes}</p>}
+                  {b.no && <p>No · {b.no}</p>}
+                  {b.objection && <p>Objection · {b.objection}</p>}
+                  <p>{b.notes}</p>
+                </div>
+                {source && (
+                  <blockquote>
+                    {source.quote}
+                    <br />
+                    <button disabled={locked} onClick={source.jump}>
+                      {source.label}
+                    </button>
+                    {edit && (
+                      <button className="noPrint" onClick={() => patch(i, { evidence: null })}>
+                        Unlink
+                      </button>
+                    )}
+                  </blockquote>
+                )}
+              </article>
+            );
+          })}
+          {edit && (
+            <button
+              className="primary noPrint"
+              onClick={() => {
+                point(blocks.length);
+                update([...blocks, blank()]);
+              }}
+            >
+              Add section or question
+            </button>
+          )}
+        </section>
+        {!present && (
+          <aside className="flow noPrint">
+            <details className="panel" open>
+              <summary>Evidence · section {focus + 1}</summary>
+              <label>
+                Search highlights
+                <input value={query} onChange={(e) => find(e.target.value)} />
+              </label>
+              {links
+                .filter(
+                  (l) =>
+                    (!d.shared || l.team) &&
+                    (l.label + l.quote + l.note).toLowerCase().includes(query.toLowerCase()),
+                )
+                .map((l) => (
+                  <div key={l.id}>
+                    <p>{l.quote}</p>
+                    <small>{l.label}</small>
+                    <p>{l.note}</p>
+                    {edit && (
+                      <button onClick={() => patch(focus, { evidence: l.id })}>
+                        Link to section {focus + 1}
+                      </button>
+                    )}
+                  </div>
+                ))}
+            </details>
+            <details className="panel">
+              <summary>Review · {detail.comments.length}</summary>
+              {detail.comments.map((c) => (
+                <p key={c.id}>
+                  <b>{name(c.author)}</b> {c.suggestion ? "suggested " : ""}
+                  {c.parent
+                    ? "↳ " +
+                      detail.comments.find((a) => a.id === c.parent)?.body.slice(0, 40) +
+                      " · "
+                    : ""}
+                  {c.body}
+                </p>
+              ))}
+              <form
+                onSubmit={(e) => {
+                  const f = form(e);
+                  post(
+                    "comment",
+                    { body: f.body, parent: f.parent || null, suggestion: !!f.suggestion },
+                    e.currentTarget,
+                  );
+                }}
+              >
+                <label>
+                  Reply to
+                  <select name="parent">
+                    <option value="">New thread</option>
+                    {detail.comments.map((c) => (
+                      <option value={c.id} key={c.id}>
+                        {c.body.slice(0, 60)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Comment
+                  <textarea name="body" required />
+                </label>
+                <label>
+                  <input type="checkbox" name="suggestion" /> Suggestion
+                </label>
+                <button>Post comment</button>
+              </form>
+            </details>
+            <details className="panel">
+              <summary>Version history</summary>
+              {detail.versions.map((v) => (
+                <details key={v.version}>
+                  <summary>
+                    v{v.version} · {name(v.author)} · {date(v.at)}
+                  </summary>
+                  {v.blocks.map((b) => (
+                    <p key={b.id}>
+                      {b.section} {b.prompt} {b.answer} {b.notes} {b.yes} {b.no} {b.objection}
+                    </p>
+                  ))}
+                  {edit && (
+                    <button
+                      disabled={locked || v.version === version}
+                      onClick={() => update(v.blocks.slice())}
+                    >
+                      Restore as new revision
+                    </button>
+                  )}
+                </details>
+              ))}
+            </details>
+            <details className="panel">
+              <summary>Rehearsals</summary>
+              {detail.times.map((t) => (
+                <p key={t.at}>
+                  {date(t.at)} · {t.seconds}s
+                </p>
+              ))}
+            </details>
+            {d.shared && captain && (
+              <details className="panel">
+                <summary>Captain controls</summary>
+                <button disabled={locked} onClick={() => post("approve/" + version)}>
+                  Approve revision
+                </button>
+                <form
+                  onSubmit={(e) => {
+                    const f = form(e);
+                    post("settings", {
+                      version,
+                      editors: new FormData(e.currentTarget).getAll("editors"),
+                      presenter: f.presenter || null,
+                      target: +f.target,
+                    });
+                  }}
+                >
+                  <label>
+                    Editors
+                    <select multiple name="editors" defaultValue={d.editors}>
+                      {options(plan)}
+                    </select>
+                  </label>
+                  <label>
+                    Presenter
+                    <select name="presenter" defaultValue={d.presenter || ""}>
+                      <option value="">Unassigned</option>
+                      {options(plan)}
+                    </select>
+                  </label>
+                  <label>
+                    Target seconds
+                    <input name="target" type="number" min="0" max="7200" defaultValue={d.target} />
+                  </label>
+                  <button disabled={locked}>Update settings</button>
+                </form>
+              </details>
+            )}
+            {(captain || plan.me === d.author) && (
+              <button disabled={locked} onClick={() => post("archive/false")}>
+                Archive document
+              </button>
+            )}
+          </aside>
+        )}
+      </div>
+    </>
+  );
+}
