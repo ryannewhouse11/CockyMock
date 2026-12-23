@@ -1,10 +1,14 @@
 # CockyMock development handoff
 
-**Snapshot on December 14, 2026** · Sprint 1 — Backend Foundations · [GitHub project](https://github.com/users/ryannewhouse11/projects/2)
+**Updated December 23, 2026** · Sprint 1 — Backend Foundations · [GitHub project](https://github.com/users/ryannewhouse11/projects/2)
 
 ## Resume here on Ubuntu
 
-The next task is [#3 — Configure Ubuntu development environment](https://github.com/ryannewhouse11/CockyMock/issues/3). At handoff it was Ready, High priority, 3 points. The Ubuntu installation has booted successfully. Developer tooling has not yet been verified. Check the live issue and local state before marking any step complete.
+Spring Boot and the first migration are prepared for `feature/spring-backend`. See the [backend guide](../backend/README.md) and [Ubuntu checks](development/ubuntu-setup.md). Verify the branch and GitHub state before publishing. Keep [Ubuntu issue #3](https://github.com/ryannewhouse11/CockyMock/issues/3) separate from the backend pull request.
+
+**Sprint 1 priority** — Walk through case analysis with Ryan before coding the feature. Confirm how he records a fact, finds its source again, uses it in preparation and controls visibility. Use fictional examples in the repository. The existing Case room has no dedicated analysis tool. Authentication, scoped authorization, persistent membership writes and frontend integration are still open.
+
+## Original Ubuntu handoff (December 14)
 
 Start by checking the Ubuntu release, processor architecture, free disk space, network and Git availability. Explain these read-only commands in Bash before moving on.
 
