@@ -79,8 +79,10 @@ The application aims to improve team organization, accountability, communication
 
 ## User Roles and Permissions
 
-CockyMock utilizes role-based access control to distinguish between
-captain and team member responsibilities.
+The table covers team permissions for a single semester. Executives have
+organization-wide visibility and annual appointments. The permanent system
+administrator handles technical recovery. See [ADR-001](docs/decisions/ADR-001-technology-stack.md)
+for role combinations, executive permissions and historical access.
 
 Account permissions are separate from competitive trial roles,
 allowing captains to simultaneously serve as attorneys, witnesses,
@@ -100,7 +102,7 @@ or timekeepers.
 | View team documents | ✅ | ✅ |
 | Edit assigned documents | ✅ | ✅ |
 | Edit all team documents | ✅ | ❌ |
-| Leave document feedback | ✅ | ❌ |
+| Comment on shared documents | ✅ | ✅ |
 | Create and assign quizzes | ✅ | ❌ |
 | Complete assigned quizzes | ✅ | ✅ |
 | Review team practice results | ✅ | ❌ |
@@ -126,17 +128,22 @@ or timekeepers.
 
 ### Backend
 
-Backend technologies are currently being evaluated as part of
-Sprint 1.
+The following choices are approved for implementation. The current frontend still uses
+browser storage and demonstration accounts.
 
-| Technology | Purpose |
+| Area | Selected technologies |
 |---|---|
-| TBD | Backend programming language |
-| TBD | Backend framework |
-| TBD | Relational database |
-| TBD | Authentication and authorization |
-| TBD | File storage |
-| TBD | Cloud hosting and deployment |
+| Core API | Java, Spring Boot, Maven Wrapper, feature packages |
+| API contracts | REST, JSON, Jakarta Bean Validation, OpenAPI and Swagger UI |
+| Authentication | Spring Security, email magic links and server-side sessions |
+| Data | PostgreSQL, Spring Data JPA, Hibernate, Flyway |
+| Collaborative editing | Tiptap, Yjs, Node.js, TypeScript, Hocuspocus and WebSockets |
+| Hosting | Render, Docker and Neon for shared development PostgreSQL |
+| Files and email | Cloudflare R2 and Resend |
+| Backend tests | JUnit Jupiter, Mockito, Spring Boot Test, MockMvc and Testcontainers |
+| Frontend tests | Vitest, React Testing Library and Playwright |
+
+[ADR-001](docs/decisions/ADR-001-technology-stack.md) records the tradeoffs, access rules and release plan.
 
 ### Development Tools
 
@@ -145,8 +152,10 @@ Sprint 1.
 | Git | Version control |
 | GitHub | Source code hosting and collaboration |
 | GitHub Projects | Sprint planning and task management |
-| GitHub Actions | Continuous integration and deployment |
-| Visual Studio Code | Development environment |
+| GitHub Actions | Automated checks and builds, with manual Render releases initially |
+| Ubuntu | Primary development environment |
+| IntelliJ IDEA and Visual Studio Code | Java and frontend development |
+| DBeaver Community | PostgreSQL management |
 | Figma | Interface design and prototyping |
 
 ## Project Structure
@@ -177,10 +186,14 @@ backend, and project documentation within a single repository.
     │   └── vite.config.ts
     │
     ├── backend/
-    │   └── .gitkeep
+    │   ├── pom.xml
+    │   ├── compose.yaml
+    │   └── src/
     │
     ├── docs/
-    │   └── BACKEND-HANDOFF.md
+    │   ├── BACKEND-HANDOFF.md
+    │   └── decisions/
+    │       └── ADR-001-technology-stack.md
     │
     ├── .gitignore
     └── README.md
@@ -192,8 +205,8 @@ static assets, and client-side application logic.
 
 ### Backend
 
-Will contain the server-side application, API endpoints, database
-integration, authentication, authorization, and business logic.
+Spring Boot provides health checks and demo membership queries backed by PostgreSQL.
+Authentication, scoped permissions and persistent roster changes are still in progress.
 
 ### Documentation
 
@@ -242,8 +255,7 @@ Preview the production build locally.
 
 ### Backend Installation
 
-Backend installation instructions will be added as development
-progresses.
+Follow the [backend setup guide](backend/README.md) for Java 21, Docker Compose, Maven and the demo profile.
 
 ## Development Roadmap
 
@@ -251,7 +263,7 @@ Development is organized into seven planned two-week sprints.
 
 | Sprint | Focus | Status |
 |:---:|---|---|
-| 1 | Backend foundations, database, and authentication | In Progress |
+| 1 | Backend foundations, authentication and case analysis | In Progress |
 | 2 | Schedule and assignment management | Planned |
 | 3 | Case management and strategy | Planned |
 | 4 | Attorney and witness preparation | Planned |
@@ -261,13 +273,15 @@ Development is organized into seven planned two-week sprints.
 
 ### Sprint 1 — Backend Foundations
 
-- [ ] Initialize GitHub repository
-- [ ] Establish project directory structure
+- [x] Initialize GitHub repository
+- [x] Establish project directory structure
 - [ ] Configure development environment
 - [ ] Configure GitHub Projects and milestones
-- [ ] Select backend technology stack
+- [x] Select backend technology stack
 - [ ] Design relational database schema
-- [ ] Establish database connection
+- [x] Establish database connection
+- [ ] Walk through the case analysis workflow with Ryan before implementation
+- [ ] Implement and verify the agreed case analysis workflow in Sprint 1
 - [ ] Implement user authentication
 - [ ] Implement role-based authorization
 - [ ] Implement team membership management
@@ -278,13 +292,7 @@ Development is organized into seven planned two-week sprints.
 
 **Current Phase:** Sprint 1 — Backend Foundations
 
-CockyMock is currently under active development. The initial React
-frontend has been established, with backend infrastructure,
-authentication, database integration, and multi-user functionality
-planned for upcoming development.
-
-The current frontend uses local browser storage and demonstration
-accounts while backend services are being developed.
+The React demo uses browser storage. The Java API runs separately. Sprint 1 now includes case analysis. The broader case management and strategy work remains in Sprint 3.
 
 The features and permissions described in this README represent
 the intended scope of the application and are at various stages
