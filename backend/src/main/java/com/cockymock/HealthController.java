@@ -11,11 +11,6 @@ import org.springframework.web.bind.annotation.RestController;
 record HealthController(JdbcTemplate database) {
     record Health(String status, String service, String database, Instant timestamp) {}
 
-    @GetMapping("/")
-    String home() {
-        return "CockyMock backend is running!";
-    }
-
     @GetMapping({"/api/health", "/api/v1/health"})
     ResponseEntity<Health> health() {
         try {
