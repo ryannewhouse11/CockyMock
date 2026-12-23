@@ -235,4 +235,93 @@ class PilotTest {
         http.perform(get(url).cookie(member)).andExpect(status().isForbidden());
         http.perform(get(sources+"/library").cookie(member)).andExpect(status().isForbidden());
     }
+    @Test void approvalPinsSnapshotAndRevocationClosesCalendar() throws Exception {
+        UUID person=access.session(member.getValue());
+        String plan=workspace+"/plan";
+        String body="""
+            {"title":"Practice","category":"Practice","start":"2026-12-26T16:00","end":"2026-12-26T17:00",
+            "weeks":2,"venue":"Private address","zoom":"https://usc.zoom.us/j/1234","agenda":"Private agenda"}
+            """;
+        db.update("UPDATE teams SET starts_at=now()-interval '5 years',ends_at=now()+interval '10 years' WHERE id=?",team);
+        write(plan+"/event",member,body).andExpect(status().isForbidden());
+        id(write(plan+"/event",captain,body));
+        String url=json.readTree(write(plan+"/calendar/true",member,"{}").andReturn().getResponse().getContentAsString()).get("url").asText();
+        String feed=java.net.URI.create(url).getPath();
+        String text=http.perform(get(feed)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertTrue(text.contains("BEGIN:VEVENT"));
+        assertFalse(text.contains("zoom")||text.contains("Private"));
+        write(plan+"/calendar/false",member,"{}").andExpect(status().isOk());
+        http.perform(get(feed)).andExpect(status().isNotFound());
+        String task=id(write(plan+"/tasks",captain,"""
+            {"title":"Prepare","instructions":"Write questions","minutes":20,"due":"2026-12-29T15:00",
+            "reviewers":[],"assignees":["%s"]}
+            """.formatted(person)));
+        String path=plan+"/tasks/"+task;
+        String command="""
+            {"person":"%s","operation":"Submit","text":"original","version":1}
+            """.formatted(person);
+        write(path,member,command).andExpect(status().isOk());
+        write(path,member,command).andExpect(status().isConflict());
+        command=command.replace(":1}",":2}").replace("Submit","Review");
+        write(path,reader,command).andExpect(status().isForbidden());
+        write(path,captain,command).andExpect(status().isOk());
+        command=command.replace(":2}",":3}").replace("Review","Approve");
+        write(path,member,command).andExpect(status().isForbidden());
+        write(path,captain,command).andExpect(status().isOk());
+        write(path,member,command.replace(":3}",":4}").replace("Approve","Save").replace("original","edited")).andExpect(status().isOk());
+        http.perform(get(plan).cookie(member)).andExpect(status().isOk())
+            .andExpect(jsonPath("$.work[0].draft").value("edited"))
+            .andExpect(jsonPath("$.work[0].approved_text").value("original"))
+            .andExpect(jsonPath("$.events.length()").value(2));
+        http.perform(get(plan).cookie(reader)).andExpect(jsonPath("$.work").isEmpty());
+    }
+    String read(String path,Cookie user) throws Exception {
+        return http.perform(get(path).secure(true).cookie(user)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+    }
+    @Test void practicePrivacy() throws Exception {
+        String path=workspace+"/training";
+        String quiz=id(write(path,captain,"""
+            {"title":"Rules","assigned":[],"publish":true,"limit":1,"questions":[{"type":"Short","prompt":"First rule","answers":["secret answer"],"choices":[],"rule":"","explanation":"","points":2}]}
+            """));
+        assertFalse(read(path,member).contains("secret answer"));
+        String started=write(path+"/"+quiz+"/start",member,"{}").andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertFalse(started.contains("secret answer"));
+        String attempt=json.readTree(started).get("id").asText();
+        String submit=path+"/submit/"+attempt;
+        write(submit,reader,"{\"responses\":[\"wrong\"]}").andExpect(status().isForbidden());
+        write(submit,member,"{\"responses\":[\"secret answer\"]}").andExpect(status().isOk());
+        assertFalse(read(path,reader).contains(attempt));
+        assertTrue(read(path,captain).contains(attempt));
+        assertEquals(100,json.readTree(read(path,member)).at("/attempts/0/score").asInt());
+        write(path+"/"+quiz+"/start",member,"{}").andExpect(status().isBadRequest());
+    }
+    @Test void writingPrivacy() throws Exception {
+        String path=workspace+"/writing";
+        String blocks="""
+          [{"id":"one","section":"Facts","prompt":"When?","answer":"","objection":"","notes":"","yes":"","no":""}]
+          """;
+        String doc=id(write(path,member,"{\"title\":\"Draft\",\"kind\":\"DIRECT\",\"side\":\"DEFENSE\",\"editors\":[],\"blocks\":"+blocks+"}"));
+        assertFalse(read(path,captain).contains(doc));
+        http.perform(get(path+"/"+doc).secure(true).cookie(captain)).andExpect(status().isForbidden());
+        String body="{\"version\":1,\"blocks\":"+blocks+"}";
+        write(path+"/"+doc+"/save",member,body).andExpect(status().isOk());
+        write(path+"/"+doc+"/save",member,body).andExpect(status().isConflict());
+        assertEquals(2,json.readTree(read(path+"/"+doc,member)).get("versions").size());
+    }
+    @Test void staffBallot() throws Exception {
+        String path=workspace+"/competition";
+        String tournament=id(write(path+"/tournament",captain,"""
+           {"title":"Cup","starts":"2026-01-01","ends":"2026-01-02","venue":"Hall","logistics":"","checklist":{}}
+           """));
+        String lineup=id(write(path+"/lineup",captain,"""
+           {"label":"Round one","side":"Defense","tournament":"%s","slots":[{"role":"Witness","restriction":""}]}
+           """.formatted(tournament)));
+        String ballot="""
+           {"lineup":"%s","judge":"Restricted judge","opponent":"Other","ours":40,"theirs":30,"individual":[]}
+           """.formatted(lineup);
+        write(path+"/ballot",member,ballot).andExpect(status().isForbidden());
+        write(path+"/ballot",captain,ballot).andExpect(status().isOk());
+        assertFalse(read(path,member).contains("Restricted judge"));
+        assertTrue(read(path,captain).contains("Restricted judge"));
+    }
 }

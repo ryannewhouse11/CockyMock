@@ -9,11 +9,19 @@ import photo from "../../public/assets/cockymock-team.jpg";
 import { ArrowRight, LogOut } from "lucide-react";
 const destinations = [
   "Home",
+  "Schedule",
+  "Assignments",
+  "Availability",
+  "Attendance",
   "Reader",
   "Overview",
   "Compare",
   "Changes",
   "Exams",
+  "Writing",
+  "Training",
+  "Strategy",
+  "Competition",
   "Questions",
   "Team",
 ];
@@ -102,19 +110,27 @@ function Pilot() {
           {brand}
           {active && (
             <nav aria-label="Workspace">
-              {["Home", "Case room", "Exams", "Questions", "Team"].map((t) => (
-                <button
-                  key={t}
-                  aria-pressed={
-                    t === "Case room"
-                      ? ["Reader", "Overview", "Compare", "Changes"].includes(view)
-                      : view === t
-                  }
-                  onClick={() => tab(t === "Case room" ? "Reader" : t)}
-                >
-                  {t}
-                </button>
-              ))}
+              {["Home", "Case room", "Schedule", "Exams", "Training", "Questions", "Team"].map(
+                (t) => (
+                  <button
+                    key={t}
+                    aria-pressed={
+                      t === "Case room"
+                        ? ["Reader", "Overview", "Compare", "Changes"].includes(view)
+                        : t === "Schedule"
+                          ? ["Schedule", "Assignments", "Attendance", "Availability"].includes(view)
+                          : t === "Exams"
+                            ? ["Exams", "Writing"].includes(view)
+                            : t === "Training"
+                              ? ["Training", "Strategy", "Competition"].includes(view)
+                              : view === t
+                    }
+                    onClick={() => tab(t === "Case room" ? "Reader" : t)}
+                  >
+                    {t}
+                  </button>
+                ),
+              )}
             </nav>
           )}
           {user && (

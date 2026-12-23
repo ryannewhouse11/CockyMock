@@ -1,6 +1,8 @@
 **
 !backend/
 !backend/Dockerfile
+!backend/ops/
+!backend/ops/encrypt-backup.sh
 !backend/pom.xml
 !backend/mvnw
 !backend/.mvn/

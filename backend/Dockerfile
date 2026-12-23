@@ -16,7 +16,12 @@ COPY backend/src/main src/main
 COPY --from=pilot /web/pilot/dist/ src/main/resources/static/
 RUN ./mvnw -B -ntp -Dmaven.test.skip=true package
 
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:21-jre AS runtime
+FROM postgres:18-trixie
+RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
+COPY --from=runtime /opt/java/openjdk /opt/java/openjdk
+ENV PATH="/opt/java/openjdk/bin:${PATH}"
+COPY backend/ops/encrypt-backup.sh backend/src/main/resources/backup-recipient.pem /app/
 WORKDIR /app
 COPY --from=build /build/target/cockymock-*.jar /app/api.jar
 USER 10001:10001

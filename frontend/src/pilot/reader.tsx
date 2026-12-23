@@ -1,3 +1,4 @@
+import { Tools } from "./tools";
 import { useEffect, useRef, useState } from "react";
 import { api, type Page, type Source, type Mark } from "./api";
 
@@ -6,6 +7,7 @@ const title = (s: string) => s[0] + s.slice(1).toLowerCase();
 import { Board, Links, cite, current, lineAt, type Entry } from "./board";
 import { Packet } from "./packet";
 import { Original } from "./original";
+import { Planning, Today, useTeam } from "./planning";
 import { Dashboard } from "./dashboard";
 export function Reader({
   team,
@@ -20,6 +22,8 @@ export function Reader({
   tab: (v: string) => void;
   name: string;
 }) {
+  const work = useTeam(team);
+  const props = work.plan ? { ...work, plan: work.plan, view, tab, captain } : null;
   const base = "workspace/" + team + "/sources";
 
   const [format, formatAs] = useState("Lines");
@@ -178,8 +182,32 @@ export function Reader({
   return (
     <>
       {error && <p role="alert">{error}</p>}
-      {view === "Team" ? null : view === "Home" ? (
-        <Dashboard {...{ pages, entries, captain, open, tab, busy, name }} upload={upload} />
+      {work.notice}
+      {["Exams", "Writing", "Training", "Strategy", "Competition"].includes(view) && (
+        <div className="tabs noPrint">
+          {(["Exams", "Writing"].includes(view)
+            ? ["Exams", "Writing"]
+            : ["Training", "Strategy", "Competition"]
+          ).map((t) => (
+            <button key={t} aria-pressed={view === t} onClick={() => tab(t)}>
+              {t === "Exams" ? "Quick drafts" : t === "Training" ? "Practice sets" : t}
+            </button>
+          ))}
+        </div>
+      )}
+      {["Writing", "Training", "Strategy", "Competition"].includes(view) ? (
+        props && <Tools key={view} {...props} {...{ pages, entries, open, format }} />
+      ) : ["Team", "Schedule", "Availability", "Attendance", "Assignments"].includes(view) ? (
+        props ? (
+          <Planning {...props} />
+        ) : (
+          work.reload
+        )
+      ) : view === "Home" ? (
+        <>
+          {props && <Today {...props} />}
+          <Dashboard {...{ pages, entries, captain, open, tab, busy, name }} upload={upload} />
+        </>
       ) : (
         <>
           {["Reader", "Overview", "Compare", "Changes"].includes(view) && (

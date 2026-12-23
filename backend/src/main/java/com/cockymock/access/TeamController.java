@@ -30,7 +30,7 @@ class TeamController {
     @ResponseStatus(HttpStatus.ACCEPTED)
     public void invite(@AuthenticationPrincipal UUID captain, @PathVariable UUID team,
             @RequestBody @Valid SessionController.EmailRequest input) {
-        if (!access.captain(captain,team)) throw Access.denied();
+        if (!access.captain(captain,team) && !Boolean.TRUE.equals(db.queryForObject("SELECT EXISTS(SELECT FROM appointments WHERE user_id=? AND now()>=starts_at AND now()<ends_at)",Boolean.class,captain))) throw Access.denied();
         String email=input.email().toLowerCase(Locale.ROOT);
         db.update("""
             INSERT INTO app_users(first_name,last_name,email) VALUES ('','',?)
