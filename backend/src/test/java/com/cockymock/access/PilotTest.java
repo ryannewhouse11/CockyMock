@@ -214,4 +214,25 @@ class PilotTest {
         http.perform(get(sources+"/"+first).cookie(member)).andExpect(jsonPath("$.highlights[0].quote").value("old"));
         http.perform(get(sources+"/"+next).cookie(captain)).andExpect(jsonPath("$.highlights").isEmpty());
     }
+
+    @Test void questionsAndDraftsStayScopedAfterReplyAndRevocation() throws Exception {
+        String url=sources+"/entries";
+        String question=id(write(url,member,"""
+            {"kind":"QUESTION","title":"Issue","body":"Check this citation"}
+            """));
+        String reply="""
+            {"kind":"RESPONSE","point":"%s","title":"Reply","body":"Checked"}
+            """.formatted(question);
+        write(url,reader,reply).andExpect(status().isBadRequest());
+        id(write(url,captain,reply));
+        id(write(url,member,"""
+            {"kind":"CROSS","title":"Draft","body":"Private wording"}
+            """));
+        http.perform(get(url).cookie(member)).andExpect(jsonPath("$.length()").value(3));
+        http.perform(get(url).cookie(captain)).andExpect(jsonPath("$.length()").value(2));
+        http.perform(get(url).cookie(reader)).andExpect(jsonPath("$").isEmpty());
+        db.update("UPDATE memberships SET revoked_at=now() WHERE user_id=?",access.session(member.getValue()));
+        http.perform(get(url).cookie(member)).andExpect(status().isForbidden());
+        http.perform(get(sources+"/library").cookie(member)).andExpect(status().isForbidden());
+    }
 }

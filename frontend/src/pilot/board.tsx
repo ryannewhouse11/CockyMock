@@ -15,15 +15,34 @@ export type Save = (data: Partial<Entry>) => Promise<void>;
 export const kinds = ["THEORY", "COMPLAINT", "EXHIBIT", "STIPULATION", "RULE", "CASE"];
 export const label = (k: string) => k[0] + k.slice(1).toLowerCase();
 export const points = (entries: Entry[]) => entries.filter((e) => kinds.includes(e.kind));
-export const lineAt = (p: Page, n: number) =>
-  p.source.numbering?.split(",")[n] ?? p.source.page + ":" + (p.source.firstLine + n);
+// The page is an immutable release. Parse its line map only once, even for long rulebooks.
+const lineMaps = new WeakMap<Page, string[]>();
+export function lineAt(p: Page, n: number) {
+  if (!p.source.numbering) return p.source.page + ":" + (p.source.firstLine + n);
+  let rows = lineMaps.get(p);
+  if (!rows) {
+    rows = p.source.numbering.split(",");
+    lineMaps.set(p, rows);
+  }
+  return rows[n];
+}
 export function cite(p: Page, start: number, end: number, format = "Lines") {
   const at = (n: number) => lineAt(p, p.text.slice(0, n).split("\n").length - 1).split(":");
   const [a, l] = at(start),
     [b, r] = at(end - 1);
   const pages = "p. " + a + (a === b ? "" : "–" + b);
   const lines = l === r && a === b ? "Line " + l : "Lines " + l + "–" + r;
-  return format === "Pages" ? pages : format === "Both" ? pages + " · " + lines : lines;
+  const pageScoped =
+    p.source.series === "MRE" ||
+    p.source.series === "AMTA" ||
+    a !== b ||
+    (p.source.numbering.includes(",") &&
+      p.source.numbering.split(",").some((row, i) => i > 0 && row.endsWith(":1")));
+  return format === "Pages"
+    ? pages
+    : format === "Both" || pageScoped
+      ? pages + " · " + lines
+      : lines;
 }
 export function current(p: Page, pages: Page[]) {
   const s = p.source;
