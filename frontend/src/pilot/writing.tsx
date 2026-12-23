@@ -1,3 +1,15 @@
+import {
+  ArrowUp,
+  ArrowDown,
+  Trash2,
+  Plus,
+  Timer,
+  Play,
+  ArrowLeft,
+  BookOpen,
+  PenLine,
+  ArrowRight,
+} from "lucide-react";
 import { CitationReview } from "./review";
 import { EvidencePanel, Passage } from "./evidence";
 import { useEffect, useState, useRef } from "react";
@@ -59,6 +71,7 @@ const blank = (): Block => ({
 const sides = ["PLAINTIFF", "DEFENSE"];
 export function Writing(ctx: Context) {
   const { run, root, plan, captain, name } = ctx;
+  const [filter, filterBy] = useState("All");
   const [data, set] = useState<Shelf>(),
     [id, select] = useState("");
   async function load() {
@@ -221,36 +234,57 @@ export function Writing(ctx: Context) {
           </p>
         );
       })}
-      {data.documents.map((x) => (
-        <article key={x.id}>
-          <small>
-            {x.shared ? "Team" : "Private"} · {x.side} · {x.kind} {x.template ? "· Template" : ""}
-          </small>
-          <h3>{x.title}</h3>
-          <small>
-            Target {x.target ? x.target + "s" : "unset"} · Last rehearsal{" "}
-            {x.actual ? x.actual + "s" : "—"}
-          </small>
-          <p>
-            {name(x.presenter || x.author)} ·{" "}
-            {x.approved === x.version ? "Approved" : "Revision " + x.version}
-          </p>
-          {x.removed ? (
-            <button
-              onClick={() =>
-                run(async () => {
-                  await api(root + "/" + x.id + "/archive/true", {});
-                  await load();
-                })
-              }
-            >
-              Restore
-            </button>
-          ) : (
-            <button onClick={() => select(x.id)}>Open document</button>
-          )}
-        </article>
-      ))}
+      <div className="bar docFilters">
+        {["All", ...new Set(data.documents.map((x) => x.kind))].map((kind) => (
+          <button key={kind} aria-pressed={filter === kind} onClick={() => filterBy(kind)}>
+            {kind === "All" ? "All documents" : kind[0] + kind.slice(1).toLowerCase()}
+          </button>
+        ))}
+      </div>
+      {!data.documents.length && (
+        <div className="noteEmpty">
+          <PenLine />
+          <strong>No documents yet</strong>
+          <p>Start a direct, cross or statement above.</p>
+        </div>
+      )}
+      <div className="docList">
+        {data.documents
+          .filter((x) => filter === "All" || x.kind === filter)
+          .map((x) => (
+            <article key={x.id}>
+              <small>
+                {x.shared ? "Team" : "Private"} · {x.side} · {x.kind}{" "}
+                {x.template ? "· Template" : ""}
+              </small>
+              <h3>{x.title}</h3>
+              <small>
+                Target {x.target ? x.target + "s" : "unset"} · Last rehearsal{" "}
+                {x.actual ? x.actual + "s" : "—"}
+              </small>
+              <p>
+                {name(x.presenter || x.author)} ·{" "}
+                {x.approved === x.version ? "Approved" : "Revision " + x.version}
+              </p>
+              {x.removed ? (
+                <button
+                  onClick={() =>
+                    run(async () => {
+                      await api(root + "/" + x.id + "/archive/true", {});
+                      await load();
+                    })
+                  }
+                >
+                  Restore
+                </button>
+              ) : (
+                <button onClick={() => select(x.id)}>
+                  Open document <ArrowRight size={16} />
+                </button>
+              )}
+            </article>
+          ))}
+      </div>
     </>
   );
 }
@@ -314,6 +348,7 @@ function Editor({
     function protect(e: MouseEvent) {
       if (
         (e.target as Element).closest("header,nav,.tabs") &&
+        !(e.target as Element).closest(".findButton,.identity,.navToggle") &&
         !confirm("Leave and discard unsaved changes?")
       ) {
         e.preventDefault();
@@ -412,6 +447,7 @@ function Editor({
     <>
       <div className="bar noPrint deskActions">
         <button disabled={locked} onClick={close}>
+          <ArrowLeft size={16} />
           All documents
         </button>
         <button
@@ -422,6 +458,7 @@ function Editor({
             toggle(true);
           }}
         >
+          <BookOpen size={16} />
           {witness ? "Exit witness view" : "Witness view"}
         </button>
         <button
@@ -430,6 +467,7 @@ function Editor({
             mode(!present);
           }}
         >
+          <Play size={15} />
           {present ? "Return to desk" : "Rehearse"}
         </button>
         <button onClick={() => toggle(!show)}>{show ? "Hide answers" : "Show answers"}</button>
@@ -445,10 +483,11 @@ function Editor({
             }
           }}
         >
+          <Timer size={16} />
           {start ? "Record " + elapsed + "s" : "Start timer"}
         </button>
       </div>
-      <details className="panel noPrint">
+      <details className="panel noPrint timing">
         <summary>Timing and print options</summary>
         <div className="pair">
           <label>
@@ -516,9 +555,18 @@ function Editor({
               {edit && (
                 <button
                   className="noPrint"
-                  onClick={() =>
-                    document.getElementById("q-" + b.id)?.scrollIntoView({ block: "center" })
-                  }
+                  onClick={() => {
+                    const fields = document
+                      .getElementById("q-" + b.id)
+                      ?.querySelector<HTMLDetailsElement>(".prepFields");
+                    if (fields) {
+                      fields.open = true;
+                      fields.scrollIntoView({ block: "center" });
+                      fields
+                        .querySelector<HTMLTextAreaElement>(".field-yes textarea")
+                        ?.focus({ preventScroll: true });
+                    }
+                  }}
                 >
                   Edit branches
                 </button>
@@ -547,7 +595,7 @@ function Editor({
           </div>
         </article>
       )}
-      <small className="noPrint">
+      <small className="noPrint scriptMeta">
         {d.side} · {d.kind} · {words} words · ~{Math.ceil((words * 60) / pace)}s at {pace} wpm{" "}
         {d.target ? "· Target " + d.target + "s" : ""} ·{" "}
         {dirty ? "Unsaved changes" : saving ? "Saving…" : "Saved v" + version}{" "}
@@ -623,7 +671,7 @@ function Editor({
               >
                 {edit ? (
                   <>
-                    <div className="bar noPrint">
+                    <div className="bar noPrint reorder">
                       <b
                         draggable
                         onDragStart={(e) => {
@@ -635,73 +683,142 @@ function Editor({
                       >
                         ⠿ {i + 1}
                       </b>
-                      <button disabled={!i} onClick={() => move(i, i - 1)}>
-                        Move up
+                      <button
+                        title="Move up"
+                        aria-label="Move up"
+                        disabled={!i}
+                        onClick={() => move(i, i - 1)}
+                      >
+                        <ArrowUp size={17} />
                       </button>
-                      <button disabled={i === blocks.length - 1} onClick={() => move(i, i + 1)}>
-                        Move down
+                      <button
+                        title="Move down"
+                        aria-label="Move down"
+                        disabled={i === blocks.length - 1}
+                        onClick={() => move(i, i + 1)}
+                      >
+                        <ArrowDown size={17} />
                       </button>
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
                           update([...blocks.slice(0, i + 1), blank(), ...blocks.slice(i + 1)]);
                           point(i + 1);
+                          requestAnimationFrame(() =>
+                            document
+                              .querySelectorAll<HTMLTextAreaElement>(".field-prompt textarea")
+                              [i + 1]?.focus(),
+                          );
                         }}
                       >
+                        <Plus size={17} />
                         Insert below
                       </button>
                       <button
+                        title="Remove"
+                        aria-label="Remove"
                         disabled={blocks.length === 1}
                         onClick={(e) => {
                           e.stopPropagation();
+                          if (
+                            (b.prompt ||
+                              b.answer ||
+                              b.notes ||
+                              b.objection ||
+                              b.yes ||
+                              b.no ||
+                              b.evidence ||
+                              b.section) &&
+                            !confirm("Remove this section and its notes from the draft?")
+                          )
+                            return;
                           update(blocks.filter((x) => x !== b));
                           point(0);
                         }}
                       >
-                        Remove
+                        <Trash2 size={17} />
                       </button>
                     </div>
-                    {show && (
+                    <div className="answerTools noPrint">
                       <button
-                        className="noPrint answerControl"
-                        aria-expanded={!hidden.includes(b.id)}
-                        onClick={() =>
-                          collapse(
-                            hidden.includes(b.id)
-                              ? hidden.filter((id) => id !== b.id)
-                              : [...hidden, b.id],
-                          )
-                        }
+                        className="mobileEvidence noPrint"
+                        onClick={() => {
+                          point(i);
+                          const evidence =
+                            document.querySelector<HTMLDetailsElement>(".evidencePanel");
+                          if (evidence) {
+                            evidence.open = true;
+                            evidence.scrollIntoView({ block: "start" });
+                            evidence.querySelector("summary")?.focus({ preventScroll: true });
+                          }
+                        }}
                       >
-                        {hidden.includes(b.id) ? "Reveal answer" : "Collapse answer"}
+                        Find evidence
                       </button>
-                    )}
-                    {(["section", "prompt", "answer", "objection", "yes", "no", "notes"] as const)
-                      .filter(
-                        (k) =>
-                          ((show && !hidden.includes(b.id)) || k !== "answer") &&
-                          (d.kind === "CROSS" || !["yes", "no"].includes(k)),
-                      )
-                      .map((k) => (
-                        <label key={k} className="noPrint">
-                          {k === "prompt"
-                            ? "Question or script"
-                            : k === "yes" || k === "no"
-                              ? "If " + k
-                              : k[0].toUpperCase() + k.slice(1)}
-                          <textarea
-                            rows={k === "prompt" ? 4 : 1}
-                            value={b[k]}
-                            onSelect={(e) =>
-                              (cursor.current = {
-                                block: b.id,
-                                position: e.currentTarget.selectionStart,
-                              })
-                            }
-                            onChange={(e) => patch(i, { [k]: e.target.value })}
-                          />
-                        </label>
-                      ))}
+                      {show && (
+                        <button
+                          className="noPrint answerControl"
+                          aria-expanded={!hidden.includes(b.id)}
+                          onClick={() =>
+                            collapse(
+                              hidden.includes(b.id)
+                                ? hidden.filter((id) => id !== b.id)
+                                : [...hidden, b.id],
+                            )
+                          }
+                        >
+                          {hidden.includes(b.id) ? "Reveal answer" : "Collapse answer"}
+                        </button>
+                      )}
+                    </div>
+                    {(
+                      [
+                        ["section", "prompt", "answer"],
+                        ["objection", "yes", "no", "notes"],
+                      ] as const
+                    ).map((group, j) => {
+                      const fields = group
+                        .filter(
+                          (k) =>
+                            ((show && !hidden.includes(b.id)) || k !== "answer") &&
+                            (d.kind === "CROSS" || !["yes", "no"].includes(k)),
+                        )
+                        .map((k) => (
+                          <label key={k} className={"noPrint field-" + k}>
+                            {k === "prompt"
+                              ? "Question or script"
+                              : k === "yes" || k === "no"
+                                ? "If " + k
+                                : k[0].toUpperCase() + k.slice(1)}
+                            <textarea
+                              rows={k === "prompt" ? 2 : 1}
+                              value={b[k]}
+                              onSelect={(e) =>
+                                (cursor.current = {
+                                  block: b.id,
+                                  position: e.currentTarget.selectionStart,
+                                })
+                              }
+                              onChange={(e) => patch(i, { [k]: e.target.value })}
+                            />
+                          </label>
+                        ));
+                      return j === 0 ? (
+                        <div key="text" className="coreFields noPrint">
+                          {fields}
+                        </div>
+                      ) : (
+                        <details key="prep" className="prepFields noPrint">
+                          <summary>
+                            {d.kind === "CROSS"
+                              ? "Branches, objections and notes"
+                              : "Objections and notes"}
+                            {group.some((k) => b[k]) ? " · Added" : ""}
+                          </summary>
+                          {fields}
+                        </details>
+                      );
+                    })}
                   </>
                 ) : null}
                 <div className={edit ? "onlyPrint" : ""}>
@@ -766,6 +883,11 @@ function Editor({
               onClick={() => {
                 point(blocks.length);
                 update([...blocks, blank()]);
+                requestAnimationFrame(() =>
+                  document
+                    .querySelectorAll<HTMLTextAreaElement>(".field-prompt textarea")
+                    [blocks.length]?.focus(),
+                );
               }}
             >
               Add section or question
@@ -780,7 +902,19 @@ function Editor({
               shared={d.shared}
               side={d.side}
               focus={focus}
-              attach={edit ? (id) => patch(focus, { evidence: id, retained: false }) : undefined}
+              attach={
+                edit
+                  ? (id) => {
+                      patch(focus, { evidence: id, retained: false });
+                      if (matchMedia("(max-width:800px)").matches)
+                        requestAnimationFrame(() =>
+                          document
+                            .getElementById("q-" + blocks[focus].id)
+                            ?.scrollIntoView({ block: "start" }),
+                        );
+                    }
+                  : undefined
+              }
             />
             <details className="panel">
               <summary>Review · {detail.comments.length}</summary>
