@@ -241,3 +241,12 @@ header nav button {
     break-inside: avoid;
   }
 }
+@media print {
+  .promptPrint .answer,
+  .promptPrint .annotations,
+  .witnessPrint .annotations,
+  .witnessPrint blockquote,
+  .promptPrint blockquote {
+    display: none !important;
+  }
+}
