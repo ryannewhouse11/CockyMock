@@ -7,6 +7,8 @@ const destinations = [
   "Reader",
   "Overview",
   "Compare",
+  "Complaint",
+  "Theories",
   "Changes",
   "Writing",
   "Exams",

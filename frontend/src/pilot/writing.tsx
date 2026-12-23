@@ -1,4 +1,6 @@
 import {
+  Link2,
+  CircleCheck,
   ArrowUp,
   ArrowDown,
   Trash2,
@@ -107,7 +109,10 @@ export function Writing(ctx: Context) {
   return (
     <>
       <details className="panel noPrint">
-        <summary>New document</summary>
+        <summary>
+          <Plus size={16} />
+          New document
+        </summary>
         <form
           onSubmit={(e) => {
             const f = form(e);
@@ -519,7 +524,10 @@ function Editor({
           </label>
         </div>
       </details>
-      <h3 className="scriptTitle">{d.title}</h3>
+      <h3 className="scriptTitle">
+        {d.title}
+        <span className="noPrint">{d.side.toLowerCase()}</span>
+      </h3>
       <div className="onlyPrint">
         {d.side} · {d.kind} · Revision {version} ·{" "}
         {d.approved === version && !dirty ? "Approved" : "Draft"} · {layout}
@@ -596,8 +604,8 @@ function Editor({
         </article>
       )}
       <small className="noPrint scriptMeta">
-        {d.side} · {d.kind} · {words} words · ~{Math.ceil((words * 60) / pace)}s at {pace} wpm{" "}
-        {d.target ? "· Target " + d.target + "s" : ""} ·{" "}
+        <CircleCheck size={16} /> {d.kind} · {words} words · ~{Math.ceil((words * 60) / pace)}s at{" "}
+        {pace} wpm {d.target ? "· Target " + d.target + "s" : ""} ·{" "}
         {dirty ? "Unsaved changes" : saving ? "Saving…" : "Saved v" + version}{" "}
         {d.approved === version && !dirty ? "· Approved" : ""}
       </small>
@@ -653,6 +661,8 @@ function Editor({
             const source = visibleLinks.find((x) => x.id === b.evidence);
             return (
               <article
+                data-question={i + 1}
+                data-current={focus === i}
                 id={"q-" + b.id}
                 className={
                   layout === "Full" ? "" : layout === "Witness" ? "witnessPrint" : "promptPrint"
@@ -785,13 +795,24 @@ function Editor({
                         )
                         .map((k) => (
                           <label key={k} className={"noPrint field-" + k}>
-                            {k === "prompt"
-                              ? "Question or script"
-                              : k === "yes" || k === "no"
-                                ? "If " + k
-                                : k[0].toUpperCase() + k.slice(1)}
+                            <span>
+                              {k === "prompt"
+                                ? "Question or script"
+                                : k === "yes" || k === "no"
+                                  ? "If " + k
+                                  : k[0].toUpperCase() + k.slice(1)}
+                            </span>
                             <textarea
-                              rows={k === "prompt" ? 2 : 1}
+                              placeholder={
+                                k === "section"
+                                  ? "Section heading"
+                                  : k === "prompt"
+                                    ? "Write your question…"
+                                    : k === "answer"
+                                      ? "Expected answer…"
+                                      : undefined
+                              }
+                              rows={1}
                               value={b[k]}
                               onSelect={(e) =>
                                 (cursor.current = {
@@ -858,10 +879,11 @@ function Editor({
                         keep={edit ? () => patch(i, { retained: true }) : undefined}
                       />
                     )}
-                    {source.quote}
+                    <span className="longCitation">{source.quote}</span>
                     <Passage link={source} />
                     <br />
                     <button className="sourceJump" disabled={locked} onClick={source.jump}>
+                      <Link2 size={15} />
                       {source.citation}
                     </button>
                     {edit && (
@@ -902,9 +924,40 @@ function Editor({
               shared={d.shared}
               side={d.side}
               focus={focus}
+              linked={blocks[focus]?.evidence ?? null}
+              insert={
+                edit
+                  ? (l) => {
+                      const b = blocks[focus];
+                      if (
+                        b.evidence &&
+                        b.evidence !== l.id &&
+                        !confirm(
+                          "Insert this quote and replace the citation on question " +
+                            (focus + 1) +
+                            "?",
+                        )
+                      )
+                        return;
+                      const prompt = b.prompt + (b.prompt ? " " : "") + "“" + l.quote + "”";
+                      patch(focus, { prompt, evidence: l.id, retained: false });
+                      requestAnimationFrame(() =>
+                        document
+                          .querySelectorAll<HTMLTextAreaElement>(".field-prompt textarea")
+                          [focus]?.focus(),
+                      );
+                    }
+                  : undefined
+              }
               attach={
                 edit
                   ? (id) => {
+                      if (
+                        blocks[focus]?.evidence &&
+                        blocks[focus].evidence !== id &&
+                        !confirm("Replace the citation on question " + (focus + 1) + "?")
+                      )
+                        return;
                       patch(focus, { evidence: id, retained: false });
                       if (matchMedia("(max-width:800px)").matches)
                         requestAnimationFrame(() =>

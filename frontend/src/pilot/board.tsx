@@ -1,4 +1,15 @@
-import { WitnessBrief } from "./review";
+import {
+  ListFilter,
+  ArrowUpRight,
+  FileText,
+  Layers,
+  ChevronRight,
+  Link2,
+  Check,
+  X,
+  Printer,
+  Plus,
+} from "lucide-react";
 import { useState } from "react";
 import type { Page, Mark } from "./api";
 export type Entry = {
@@ -58,10 +69,11 @@ export function path(e: Entry, entries: Entry[]): string {
   return (
     (parent ? path(parent, entries) + " / " : label(e.kind) + " · ") +
     e.title +
-    (e.body ? " · " + e.body : "")
+    (e.kind === "THEORY" && e.body && !parent ? " · " + e.body : "")
   );
 }
 export function Links({
+  follow,
   pages,
   open,
   entries,
@@ -69,6 +81,7 @@ export function Links({
   save,
   captain,
 }: {
+  follow: (entry: Entry) => void;
   pages: Page[];
   open: (p: Page, h: Mark) => void;
   entries: Entry[];
@@ -87,6 +100,7 @@ export function Links({
       .map((x) => ({ p, x })),
   );
   const links = entries.filter((e) => e.mark === h.id);
+  const available = points(entries).filter((t) => !links.some((l) => l.point === t.id));
   const edit = h.visibility === "PRIVATE" || (captain && h.visibility === "TEAM");
   return (
     <>
@@ -127,25 +141,73 @@ export function Links({
           );
         if (l.kind !== "LINK" || !target) return null;
         return (
-          <small key={l.id}>
-            {l.title} · {path(target, entries)}{" "}
+          <div className="relation" key={l.id}>
+            <button data-direction={l.title} onClick={() => follow(target)}>
+              <Link2 size={15} />
+              {l.title} · {path(target, entries)}
+              <ArrowUpRight size={14} />
+            </button>
             {edit && (
-              <select
-                aria-label="Change relationship"
-                value={l.title}
-                onChange={(e) => void save({ ...l, title: e.target.value })}
-              >
-                <option>Supports</option>
-                <option>Challenges</option>
-                <option>Context</option>
-              </select>
+              <details>
+                <summary>Change</summary>
+                <select
+                  aria-label="Change relationship"
+                  value={l.title}
+                  onChange={(e) => void save({ ...l, title: e.target.value })}
+                >
+                  <option>Supports</option>
+                  <option>Challenges</option>
+                  <option>Context</option>
+                </select>
+              </details>
             )}
-          </small>
+          </div>
         );
       })}
       {edit && (
         <details>
           <summary>Link evidence</summary>
+          {available.length ? (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void save({
+                  ...Object.fromEntries(new FormData(e.currentTarget)),
+                  kind: "LINK",
+                  mark: h.id,
+                });
+              }}
+            >
+              <label>
+                Point or authority
+                <select name="point" required>
+                  <option value="">Choose a captain-defined point</option>
+                  {available.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {path(p, entries)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Relationship
+                <select name="title">
+                  <option>Supports</option>
+                  <option>Challenges</option>
+                  <option>Context</option>
+                </select>
+              </label>
+              <button>Save link</button>
+            </form>
+          ) : !points(entries).length ? (
+            <p>
+              {captain
+                ? "Add a point in Complaint or Theories, then return here to link it."
+                : "Your captain can add complaint elements and theory points for the team."}
+            </p>
+          ) : (
+            <p>All case points are linked.</p>
+          )}
           <label>
             Other side
             <select
@@ -196,46 +258,16 @@ export function Links({
               )}
             </form>
           )}
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              void save({
-                ...Object.fromEntries(new FormData(e.currentTarget)),
-                kind: "LINK",
-                mark: h.id,
-              });
-            }}
-          >
-            <label>
-              Point or authority
-              <select name="point" required>
-                <option value="">Choose a captain-defined point</option>
-                {points(entries)
-                  .filter((p) => !links.some((l) => l.point === p.id))
-                  .map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {path(p, entries)}
-                    </option>
-                  ))}
-              </select>
-            </label>
-            <label>
-              Relationship
-              <select name="title">
-                <option>Supports</option>
-                <option>Challenges</option>
-                <option>Context</option>
-              </select>
-            </label>
-            <button>Save link</button>
-          </form>
         </details>
       )}
       {h.visibility === "TEAM" && (
-        <Reply
-          title="Team comment"
-          submit={(body) => save({ kind: "COMMENT", title: "Discussion", body, mark: h.id })}
-        />
+        <details>
+          <summary>Discuss with team</summary>
+          <Reply
+            title="Team comment"
+            submit={(body) => save({ kind: "COMMENT", title: "Discussion", body, mark: h.id })}
+          />
+        </details>
       )}
     </>
   );
@@ -296,6 +328,8 @@ export function sideTags(h: Mark, side: string, entries: Entry[]) {
 }
 
 export function Board({
+  follow,
+  destination,
   view,
   carry,
   pages,
@@ -308,6 +342,8 @@ export function Board({
   shared,
   format,
 }: {
+  follow: (entry: Entry) => void;
+  destination: string;
   view: string;
   carry: (p: Page, h: Mark, start?: number, d?: Entry) => void;
   pages: Page[];
@@ -321,9 +357,9 @@ export function Board({
   format: string;
 }) {
   const [search, find] = useState(""),
-    [point, choose] = useState(""),
+    [point, choose] = useState(destination),
     [side, pick] = useState("PLAINTIFF"),
-    [kind, change] = useState("THEORY"),
+    [kind, change] = useState(view === "Complaint" ? "COMPLAINT" : "THEORY"),
     [scope, filter] = useState(
       view === "Overview" && page && current(page, pages) ? page.source.document : "",
     ),
@@ -347,8 +383,36 @@ export function Board({
   const filtered = results.filter(({ h }) => !category || tags(h).includes(category));
   const source = ({ p, h }: Evidence) =>
     p.source.title + " · " + cite(p, h.start, h.end, format) + " · " + p.source.release;
+  const connections = (h: Mark) => entries.filter((e) => e.kind === "LINK" && e.mark === h.id);
+  const passages = (h: Mark) =>
+    entries.flatMap((e) => {
+      if (e.kind !== "PASSAGE" || e.mark !== h.id) return [];
+      const target = visible.find((v) => v.h.id === e.body);
+      return target ? [{ link: e, target }] : [];
+    });
+  const relations = (h: Mark, except?: string) =>
+    connections(h).map((l) => {
+      const t = entries.find((e) => e.id === l.point);
+      if (!t || t.id === except) return null;
+      return (
+        <button
+          className="relatedPoint"
+          key={l.id}
+          data-direction={l.title}
+          onClick={() => follow(t)}
+        >
+          <Link2 size={14} />
+          {l.title} · {path(t, entries)}
+          <ArrowUpRight size={14} />
+        </button>
+      );
+    });
+  const selectedPage = pages.find((p) => p.source.document === scope && current(p, pages));
+  const linkedPoints = points(entries).filter((t) =>
+    results.some((v) => connections(v.h).some((e) => e.point === t.id)),
+  );
   const card = (v: Evidence) => (
-    <section id={"highlight-" + v.h.id} className="note" key={v.h.id}>
+    <section className="note">
       <button className="jump" onClick={() => open(v.p, v.h)}>
         {source(v)}
       </button>
@@ -357,20 +421,14 @@ export function Board({
       </small>
       <div>
         {tags(v.h).map((t) => (
-          <span key={t} className={"chip " + t}>
+          <span className={"chip " + t} key={t}>
             {label(t)}
           </span>
         ))}
       </div>
       <blockquote>{v.h.quote}</blockquote>
-      <p>{v.h.note}</p>
-      {entries
-        .filter((e) => e.kind === "LINK" && e.mark === v.h.id)
-        .map((l) => (
-          <small key={l.id}>
-            {l.title} · {entries.find((t) => t.id === l.point)?.title}
-          </small>
-        ))}
+      {v.h.note && <p>{v.h.note}</p>}
+      {relations(v.h)}
     </section>
   );
   const options = filtered.map((v) => (
@@ -469,59 +527,87 @@ export function Board({
   };
   const drafts = entries.filter((e) => e.kind === "DIRECT" || e.kind === "CROSS");
   const pts = points(entries);
-  const selected = point || pts[0]?.id;
-  const linked = (direction: string) =>
-    filtered.filter(({ h }) =>
-      entries.some(
-        (l) =>
-          l.kind === "LINK" && l.title === direction && l.mark === h.id && l.point === selected,
-      ),
-    );
+  const relevant = pts.filter((t) =>
+    view === "Complaint"
+      ? t.kind === "COMPLAINT"
+      : view === "Theories"
+        ? t.kind === "THEORY"
+        : true,
+  );
+  const selected = relevant.find((t) => t.id === point)?.id ?? relevant[0]?.id;
+  const displayPoints =
+    view === "Compare"
+      ? relevant.filter((t) => t.id === selected)
+      : [...relevant].sort((a, b) => Number(b.id === destination) - Number(a.id === destination));
+  const compared = results.filter((v) => connections(v.h).some((e) => e.point === selected));
+  const [showFilters, toggleFilters] = useState(false);
+  const filterCount = [search, scope, side === "DEFENSE", view === "Compare" && category].filter(
+    Boolean,
+  ).length;
   const topic = entries.filter((e) => e.kind === "QUESTION");
   return (
-    <article className="board">
-      <div className="bar">
-        <h2>
-          {view === "Exams"
-            ? "Private examination drafts"
-            : view === "Questions"
-              ? "Discussion"
-              : view}
-        </h2>
-        <button className="print" onClick={() => window.print()}>
-          Print / Save PDF
-        </button>
-      </div>
-      {["Overview", "Compare", "Exams"].includes(view) && (
-        <div className="bar filters">
-          <label>
-            Search
-            <input type="search" value={search} onChange={(e) => find(e.target.value)} />
-          </label>
-          <label>
-            Witness or section
-            <select value={scope} onChange={(e) => filter(e.target.value)}>
-              <option value="">All current sections</option>
-              {pages
-                .filter((p) => current(p, pages))
-                .map((p) => (
-                  <option key={p.source.id} value={p.source.document}>
-                    {p.source.title}
-                  </option>
-                ))}
-            </select>
-          </label>
-          <label>
-            View as
-            <select value={side} onChange={(e) => pick(e.target.value)}>
-              <option value="PLAINTIFF">Plaintiff</option>
-              <option value="DEFENSE">Defense</option>
-            </select>
-          </label>
+    <article className="board" data-filters={showFilters}>
+      <div className="boardTop">
+        <div className="bar">
+          <h2>
+            {view === "Exams"
+              ? "Private examination drafts"
+              : view === "Questions"
+                ? "Discussion"
+                : view}
+          </h2>
+          {["Overview", "Compare", "Complaint", "Theories"].includes(view) && (
+            <button
+              className="mobileFilters noPrint"
+              aria-expanded={showFilters}
+              onClick={() => toggleFilters(!showFilters)}
+            >
+              <ListFilter size={16} />
+              Filters{filterCount ? " · " + filterCount : ""}
+            </button>
+          )}
+          <button className="print" aria-label="Print / Save PDF" onClick={() => window.print()}>
+            <Printer size={16} />
+            <span>Print / Save PDF</span>
+          </button>
         </div>
-      )}
-      {["Overview", "Compare"].includes(view) && (
-        <div className="caseChips" aria-label="Filter evidence">
+        {["Overview", "Compare", "Complaint", "Theories", "Exams"].includes(view) && (
+          <div className="bar filters">
+            <label>
+              Search
+              <input type="search" value={search} onChange={(e) => find(e.target.value)} />
+            </label>
+            <label>
+              Witness or section
+              <select
+                value={scope}
+                onChange={(e) => {
+                  filter(e.target.value);
+                  selectCategory("");
+                }}
+              >
+                <option value="">All current sections</option>
+                {pages
+                  .filter((p) => current(p, pages))
+                  .map((p) => (
+                    <option key={p.source.id} value={p.source.document}>
+                      {p.source.title}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            <label>
+              View as
+              <select value={side} onChange={(e) => pick(e.target.value)}>
+                <option value="PLAINTIFF">Plaintiff</option>
+                <option value="DEFENSE">Defense</option>
+              </select>
+            </label>
+          </div>
+        )}
+      </div>
+      {view === "Compare" && selected && (
+        <div className="caseChips" aria-label="Filter evidence for the selected point">
           {[
             "",
             ...new Set([
@@ -530,7 +616,7 @@ export function Board({
               "BIAS",
               "NEUTRAL",
               "BACKGROUND",
-              ...results.flatMap(({ h }) => tags(h)),
+              ...compared.flatMap(({ h }) => tags(h)),
             ]),
           ].map((k) => (
             <button
@@ -540,7 +626,7 @@ export function Board({
             >
               {k && <i className={k} />}
               {k ? label(k) : "All"} ·{" "}
-              {k ? results.filter(({ h }) => tags(h).includes(k)).length : results.length}
+              {k ? compared.filter(({ h }) => tags(h).includes(k)).length : compared.length}
             </button>
           ))}
         </div>
@@ -570,42 +656,168 @@ export function Board({
                 })}
             </details>
           )}
-          {pages
-            .filter((p) => current(p, pages) && (!scope || p.source.document === scope))
-            .map((p) => {
-              const group = filtered.filter((v) => v.p === p);
-              if ((category || search) && !group.length) return null;
-              return (
-                <details key={p.source.id} open={p === page || !!scope || !!search || !!category}>
-                  <summary>
-                    {p.source.title} · {group.length} highlights
-                  </summary>
-                  {entries
-                    .filter((e) => e.kind === "WITNESS" && e.title === p.source.title)
-                    .map((e) => (
-                      <p key={e.id}>{e.body}</p>
-                    ))}
-                  {group.length > 0 && (
-                    <WitnessBrief items={group.map((v) => v.h)} entries={entries} />
-                  )}
-                  <button onClick={() => open(p)}>Read source</button>
-                  {group.length === 0 && (
-                    <p>Highlight a passage in the reader to save evidence here.</p>
-                  )}
-                  {group
-                    .slice()
-                    .sort((a, b) => a.h.start - b.h.start)
-                    .map(card)}
-                </details>
-              );
-            })}
+          <div className="caseBrief">
+            <section className="byTag">
+              <h2>Highlights by category</h2>
+              {Array.from(
+                new Set([
+                  "BIAS",
+                  "DAMAGING",
+                  "NEUTRAL",
+                  "HELPFUL",
+                  "BACKGROUND",
+                  ...results.flatMap((v) => tags(v.h)),
+                ]),
+              ).map((k) => {
+                const rows = results
+                  .filter((v) => tags(v.h).includes(k))
+                  .sort((a, b) => a.p.source.page - b.p.source.page || a.h.start - b.h.start);
+                const expanded =
+                  category === k || (!category && rows.length > 0 && tags(results[0].h)[0] === k);
+                return (
+                  <section className="tagBucket" key={k}>
+                    <button
+                      className={"bucketTitle " + k}
+                      aria-expanded={expanded}
+                      aria-label={label(k) + " · " + rows.length}
+                      onClick={() => selectCategory(expanded ? "closed" : k)}
+                    >
+                      <ChevronRight size={17} />
+                      <i className={k} />
+                      {label(k)} <small>{rows.length}</small>
+                    </button>
+                    {expanded && (
+                      <div className="bucketContent">
+                        {!rows.length && <p>No matching passages.</p>}
+                        {rows.map(({ p, h }) => (
+                          <div className="quoteRow" key={h.id}>
+                            <button onClick={() => open(p, h)}>
+                              <span>
+                                {!scope && <small>{p.source.title}</small>}
+                                {h.quote}
+                              </span>
+                              <em>
+                                {cite(p, h.start, h.end, format)}
+                                <ArrowUpRight size={14} />
+                              </em>
+                            </button>
+                            {h.note && <p>{h.note}</p>}
+                            <small>
+                              {h.visibility === "PRIVATE" ? "Personal" : "Team"} · {h.byline}
+                            </small>
+                            {relations(h)}
+                            {passages(h).map(({ link, target }) => (
+                              <button
+                                className="relatedPoint"
+                                key={link.id}
+                                onClick={() => open(target.p, target.h)}
+                              >
+                                <Link2 size={14} />
+                                {link.title} · {source(target)}
+                                <ArrowUpRight size={14} />
+                              </button>
+                            ))}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </section>
+                );
+              })}
+              {!results.length && (
+                <p className="muted">Select a passage in the reader to add a highlight.</p>
+              )}
+            </section>
+            <div className="briefRight">
+              <section>
+                <h2>Witness summary</h2>
+                {scope && selectedPage ? (
+                  <>
+                    <button className="sourceName" onClick={() => open(selectedPage)}>
+                      <FileText size={17} />
+                      {selectedPage.source.title}
+                      <ArrowUpRight size={15} />
+                    </button>
+                    {entries
+                      .filter((e) => e.kind === "WITNESS" && e.title === selectedPage.source.title)
+                      .map((e) => (
+                        <p key={e.id}>{e.body}</p>
+                      ))}
+                  </>
+                ) : (
+                  <p>All current sections</p>
+                )}
+                <p className="muted">
+                  {results.filter((v) => v.h.visibility === "PRIVATE").length} personal ·{" "}
+                  {results.filter((v) => v.h.visibility === "TEAM").length} team ·{" "}
+                  {results.filter((v) => !connections(v.h).length && !passages(v.h).length).length}{" "}
+                  unlinked
+                </p>
+              </section>
+              <section>
+                <h2>Linked case points</h2>
+                {linkedPoints.length ? (
+                  linkedPoints.map((t) => (
+                    <button key={t.id} className="pointJump" onClick={() => follow(t)}>
+                      <Layers size={16} />
+                      <span>
+                        {path(t, entries)}
+                        <small>
+                          {["Supports", "Challenges", "Context"]
+                            .flatMap((d) => {
+                              const count = results.filter((v) =>
+                                connections(v.h).some((e) => e.point === t.id && e.title === d),
+                              ).length;
+                              return count ? [d + " " + count] : [];
+                            })
+                            .join(" · ")}
+                        </small>
+                      </span>
+                      <ChevronRight size={16} />
+                    </button>
+                  ))
+                ) : (
+                  <p className="muted">
+                    Use Link evidence on a highlight to connect it to a case point.
+                  </p>
+                )}
+              </section>
+              <section>
+                <h2>Side analysis</h2>
+                {["HELPFUL", "DAMAGING"].map((k) => (
+                  <div key={k} className="sideGroup">
+                    <span className={"chip " + k}>{label(k)}</span>
+                    {!results.some((v) => tags(v.h).includes(k)) && <small>No passages</small>}
+                    {results
+                      .filter((v) => tags(v.h).includes(k))
+                      .map(({ p, h }) => (
+                        <button key={h.id} className="sideQuote" onClick={() => open(p, h)}>
+                          {h.note || h.quote}
+                          <small>
+                            {!scope && p.source.title + " · "}
+                            {cite(p, h.start, h.end, format)}
+                          </small>
+                        </button>
+                      ))}
+                  </div>
+                ))}
+              </section>
+            </div>
+          </div>
         </>
       )}
-      {view === "Compare" && (
+      {["Compare", "Complaint", "Theories"].includes(view) && (
         <>
           {captain && (
             <details>
-              <summary>Manage points, categories and witness restrictions</summary>
+              <summary>
+                <Plus size={16} />
+                {view === "Compare"
+                  ? "Manage points, categories and witness restrictions"
+                  : view === "Complaint"
+                    ? "Add complaint element"
+                    : "Add theory"}
+              </summary>
               <form
                 onSubmit={async (e) => {
                   e.preventDefault();
@@ -618,7 +830,7 @@ export function Board({
                     point: String(d.get("point") || "") || null,
                   });
                   f.reset();
-                  change("THEORY");
+                  change(view === "Complaint" ? "COMPLAINT" : "THEORY");
                 }}
               >
                 <label>
@@ -689,54 +901,94 @@ export function Board({
               </form>
             </details>
           )}
-          {pts.length ? (
+          {displayPoints.length ? (
             <>
-              <label>
-                Compare evidence for
-                <select value={selected} onChange={(e) => choose(e.target.value)}>
-                  {pts.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {path(t, entries)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <h3>
-                {path(
-                  pts.find((t) => t.id === selected)!,
-                  entries,
-                )}
-              </h3>
-              <div className="pair">
-                {["Supports", "Challenges"].map((d) => (
-                  <div key={d}>
-                    <h3>
-                      {d} · {linked(d).length}
-                    </h3>
-                    {!linked(d).length && <p>No matching evidence.</p>}
-                    {Array.from(new Set(linked(d).map((v) => v.p))).map((p) => (
-                      <div className="caseGroup" key={p.source.id}>
-                        <h4>{p.source.title}</h4>
-                        {linked(d)
-                          .filter((v) => v.p === p)
-                          .sort((a, b) => a.h.start - b.h.start)
-                          .map(card)}
-                      </div>
+              {view === "Compare" && (
+                <label className="choosePoint">
+                  Compare evidence for
+                  <select
+                    value={selected}
+                    onChange={(e) => {
+                      choose(e.target.value);
+                      selectCategory("");
+                    }}
+                  >
+                    {pts.map((t) => (
+                      <option value={t.id} key={t.id}>
+                        {path(t, entries)}
+                      </option>
                     ))}
-                  </div>
-                ))}
-              </div>
-              {linked("Context").length > 0 && (
-                <>
-                  <h3>Context</h3>
-                  {linked("Context").map(card)}
-                </>
+                  </select>
+                </label>
               )}
+              {displayPoints.map((t, i) => {
+                const rows = filtered.flatMap((v) =>
+                  connections(v.h)
+                    .filter((l) => l.point === t.id)
+                    .map((l) => ({ ...v, direction: l.title })),
+                );
+                const headings = [
+                  "Supports",
+                  "Challenges",
+                  ...(rows.some((r) => r.direction === "Context") ? ["Context"] : []),
+                ];
+                return (
+                  <details className="issue" open={selected === t.id} key={t.id}>
+                    <summary>
+                      <span>{String(i + 1).padStart(2, "0")}</span>
+                      <h3>{t.point ? path(t, entries) : t.title}</h3>
+                      <small>
+                        {rows.length} {rows.length === 1 ? "passage" : "passages"}
+                      </small>
+                    </summary>
+                    {t.body && <p>{t.body}</p>}
+                    <div className="sides">
+                      {headings.map((d) => {
+                        const matches = rows.filter((r) => r.direction === d);
+                        return (
+                          <section key={d} data-direction={d}>
+                            <h4>
+                              {d === "Supports" ? (
+                                <Check size={19} />
+                              ) : d === "Challenges" ? (
+                                <X size={19} />
+                              ) : (
+                                <Link2 size={17} />
+                              )}
+                              {d} · {matches.length}
+                            </h4>
+                            {!matches.length && <p className="muted">No matching evidence.</p>}
+                            {matches.map(({ p, h }) => (
+                              <div className="argument" key={h.id}>
+                                <blockquote>{h.quote}</blockquote>
+                                <button className="sourceName" onClick={() => open(p, h)}>
+                                  {p.source.title} · {cite(p, h.start, h.end, format)}
+                                  <ArrowUpRight size={15} />
+                                </button>
+                                {h.note && <p>{h.note}</p>}
+                                <small>
+                                  {label(h.visibility)} · {h.byline}
+                                </small>
+                                {relations(h, t.id)}
+                              </div>
+                            ))}
+                          </section>
+                        );
+                      })}
+                    </div>
+                  </details>
+                );
+              })}
             </>
           ) : (
-            <p>
-              A captain can add the first theory or complaint point here. Use Link evidence in the
-              reader to connect highlights.
+            <p className="hint">
+              No{" "}
+              {view === "Theories"
+                ? "theories"
+                : view === "Complaint"
+                  ? "complaint elements"
+                  : "case points"}{" "}
+              yet. Captains can add a point here, then link a passage from the reader.
             </p>
           )}
         </>

@@ -1,3 +1,5 @@
+import { Glyph, PacketTree } from "./navigation";
+import { Link2, Highlighter, LockKeyhole, Users, Bookmark, Settings2 } from "lucide-react";
 import { Finder } from "./finder";
 import { Upload, Search } from "lucide-react";
 import { Tools } from "./tools";
@@ -6,7 +8,16 @@ import { api, type Page, type Source, type Mark } from "./api";
 
 const tags = ["Helpful", "Damaging", "Bias", "Neutral", "Background"];
 const title = (s: string) => s[0] + s.slice(1).toLowerCase();
-import { Board, Links, cite, current, lineAt, type Entry } from "./board";
+import {
+  Board,
+  Links,
+  cite,
+  current,
+  lineAt,
+  points,
+  path as pointLabel,
+  type Entry,
+} from "./board";
 import { Packet } from "./packet";
 import { Original } from "./original";
 import { Planning, Today, useTeam } from "./planning";
@@ -26,6 +37,13 @@ export function Reader({
   const props = work.plan ? { ...work, plan: work.plan, view, tab, captain } : null;
   const base = "workspace/" + team + "/sources";
 
+  const [destination, setDestination] = useState("");
+  function follow(entry: Entry) {
+    setDestination(entry.id);
+    tab(
+      entry.kind === "COMPLAINT" ? "Complaint" : entry.kind === "THEORY" ? "Theories" : "Compare",
+    );
+  }
   const [format, formatAs] = useState("Lines");
   const [pages, library] = useState<Page[]>([]);
   const [entries, records] = useState<Entry[]>([]);
@@ -58,6 +76,8 @@ export function Reader({
     }
   }
   function open(p: Page, h?: Mark, at?: number) {
+    if (h?.visibility === "PRIVATE") setMine(true);
+    if (h?.visibility === "TEAM") setShared(true);
     replace(undefined);
     original(0);
     tab("Reader");
@@ -70,6 +90,11 @@ export function Reader({
     setQuery("");
     if (h || at !== undefined)
       requestAnimationFrame(() => {
+        if (h) {
+          const side = document.querySelector<HTMLElement>(".workspace aside");
+          const note = document.getElementById("note-" + h.id);
+          if (side && note) side.scrollTop = note.offsetTop - 12;
+        }
         const n = h?.start ?? at ?? 0;
         const items = Array.from(
           paper.current?.querySelectorAll<HTMLElement>("[data-offset]") ?? [],
@@ -145,7 +170,7 @@ export function Reader({
     if (!page.text.slice(start, end).trim()) return;
     const rect = range.getBoundingClientRect();
     position({
-      left: Math.max(12, Math.min(rect.left, window.innerWidth - 365)) + window.scrollX,
+      left: Math.max(12, Math.min(rect.left, window.innerWidth - 430)) + window.scrollX,
       top: window.scrollY + (rect.top > 170 ? rect.top - 64 : rect.bottom + 8),
     });
     if (draft?.start !== start || draft?.end !== end) check([]);
@@ -159,6 +184,25 @@ export function Reader({
     page?.highlights.filter((h) =>
       h.visibility === "TEAM" ? shared : h.visibility === "PRIVATE" ? mine : true,
     ) ?? [];
+  const matching = shown
+    .filter((h) => !overlaps.length || overlaps.includes(h.id))
+    .filter((h) =>
+      [
+        h.quote,
+        h.note,
+        h.perspective,
+        ...h.categories,
+        ...entries
+          .filter((e) => e.kind === "LINK" && e.mark === h.id)
+          .map((e) => {
+            const t = entries.find((x) => x.id === e.point);
+            return e.title + " " + (t ? pointLabel(t, entries) : "");
+          }),
+      ]
+        .join(" ")
+        .toLowerCase()
+        .includes(query.toLowerCase().trim()),
+    );
   const active = focus && shown.includes(focus) ? focus : draft;
   async function action(h: Mark, verb: string, body: object = {}) {
     if (
@@ -224,6 +268,24 @@ export function Reader({
               <i className={t.toUpperCase()} />
             </button>
           ))}
+          {points(entries).length > 0 && (
+            <button
+              className="quickLink"
+              title="Link to a case point"
+              onClick={() => {
+                const panel =
+                  highlightForm.current?.querySelector<HTMLDetailsElement>(".selectionLink");
+                if (panel) {
+                  panel.open = true;
+                  panel.querySelector("select")?.focus();
+                  panel.scrollIntoView({ block: "nearest" });
+                }
+              }}
+            >
+              <Link2 size={16} />
+              Link
+            </button>
+          )}
           <button onClick={() => highlightForm.current?.querySelector("textarea")?.focus()}>
             Note
           </button>
@@ -259,6 +321,7 @@ export function Reader({
               : ["Training", "Strategy", "Competition"]
             ).map((t) => (
               <button key={t} aria-pressed={view === t} onClick={() => tab(t)}>
+                <Glyph name={t} />
                 {t === "Exams" ? "Quick drafts" : t === "Training" ? "Practice sets" : t}
               </button>
             ))}
@@ -280,13 +343,52 @@ export function Reader({
         </>
       ) : (
         <>
-          {["Reader", "Overview", "Compare", "Changes"].includes(view) && (
+          {["Reader", "Overview", "Compare", "Complaint", "Theories", "Changes"].includes(view) && (
             <>
-              <div className="welcome">
+              <div className="welcome caseTitle">
                 <div>
-                  <small className="eyebrow">Case analysis</small>
-                  <h1>Case room</h1>
+                  <small className="eyebrow">{captain ? "Captain" : "Team"} workspace</small>
+                  <h1>Case analysis</h1>
                 </div>
+                <div className="scopeSwitch noPrint" role="group" aria-label="Visible highlights">
+                  <button
+                    aria-pressed={mine}
+                    onClick={() => {
+                      showGroup([]);
+                      setMine(!mine);
+                      if (mine && !shared) setShared(true);
+                    }}
+                  >
+                    <LockKeyhole size={14} />
+                    Personal
+                  </button>
+                  <button
+                    aria-pressed={shared}
+                    onClick={() => {
+                      showGroup([]);
+                      setShared(!shared);
+                      if (shared && !mine) setMine(true);
+                    }}
+                  >
+                    <Users size={15} />
+                    Team
+                  </button>
+                </div>
+                {page && (
+                  <label className="citeStyle noPrint">
+                    <Settings2 size={16} />
+                    <select
+                      aria-label="Citations"
+                      title="Citation format"
+                      value={format}
+                      onChange={(e) => formatAs(e.target.value)}
+                    >
+                      <option>Lines</option>
+                      <option>Pages</option>
+                      <option>Both</option>
+                    </select>
+                  </label>
+                )}
                 {captain && (
                   <button
                     className="primary"
@@ -299,74 +401,21 @@ export function Reader({
                 )}
               </div>
               <nav className="bar tabs" aria-label="Case analysis">
-                {["Reader", "Overview", "Compare", "Changes"].map((t) => (
-                  <button key={t} aria-pressed={t === view} onClick={() => tab(t)}>
+                {["Reader", "Overview", "Compare", "Complaint", "Theories", "Changes"].map((t) => (
+                  <button
+                    key={t}
+                    aria-pressed={t === view}
+                    onClick={() => {
+                      setDestination("");
+                      tab(t);
+                    }}
+                  >
+                    <Glyph name={t} />
                     {t}
                   </button>
                 ))}
               </nav>
             </>
-          )}
-          {page && view !== "Questions" && (
-            <div className="bar tools">
-              {view === "Reader" && (
-                <button
-                  className="openFinder"
-                  aria-label="Find a section"
-                  onClick={() => document.querySelector<HTMLDialogElement>("#finder")?.showModal()}
-                >
-                  <Search size={18} />
-                </button>
-              )}
-              <label>
-                Citations
-                <select value={format} onChange={(e) => formatAs(e.target.value)}>
-                  <option>Lines</option>
-                  <option>Pages</option>
-                  <option>Both</option>
-                </select>
-              </label>
-              {view === "Reader" && sources.length > 0 && (
-                <select
-                  aria-label="Witness and release"
-                  disabled={busy}
-                  value={page?.source.id ?? ""}
-                  onChange={(e) => {
-                    const id = e.target.value;
-                    setQuery("");
-                    open(pages.find((x) => x.source.id === id)!);
-                  }}
-                >
-                  {sources.map((s) => (
-                    <option value={s.id} key={s.id}>
-                      {s.title} · {s.release} · p. {s.page}
-                    </option>
-                  ))}
-                </select>
-              )}
-              <label>
-                <input
-                  type="checkbox"
-                  checked={mine}
-                  onChange={(e) => {
-                    showGroup([]);
-                    setMine(e.target.checked);
-                  }}
-                />{" "}
-                Personal
-              </label>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={shared}
-                  onChange={(e) => {
-                    showGroup([]);
-                    setShared(e.target.checked);
-                  }}
-                />{" "}
-                Team
-              </label>
-            </div>
           )}
           {!page && ["Overview", "Changes"].includes(view) && (
             <article className="empty">
@@ -382,7 +431,9 @@ export function Reader({
           {view !== "Reader" ? (
             !page && ["Overview", "Changes"].includes(view) ? null : (
               <Board
-                key={view}
+                follow={follow}
+                destination={destination}
+                key={view + destination}
                 {...{
                   view,
                   pages,
@@ -478,6 +529,28 @@ export function Reader({
                 </p>
               ) : (
                 <div className="workspace" aria-busy={busy}>
+                  <PacketTree {...{ pages, page, open }} />
+                  <div className="mobileSource noPrint">
+                    <select
+                      aria-label="Witness and release"
+                      value={page.source.id}
+                      onChange={(e) => open(pages.find((p) => p.source.id === e.target.value)!)}
+                    >
+                      {sources.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.title} · {s.release}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      aria-label="Find a section"
+                      onClick={() =>
+                        document.querySelector<HTMLDialogElement>("#finder")?.showModal()
+                      }
+                    >
+                      <Search size={18} />
+                    </button>
+                  </div>
                   <article>
                     <small className="eyebrow">
                       {page.source.release} · Page {page.source.page}
@@ -577,7 +650,10 @@ export function Reader({
                               {e.body}
                             </p>
                           ))}
-                        <p>Select a passage to add a private highlight.</p>
+                        <small className="readerHelp">
+                          <Highlighter size={15} />
+                          Select text to highlight or add a note.
+                        </small>
                         <div
                           className="paper"
                           ref={paper}
@@ -689,7 +765,9 @@ export function Reader({
                             );
                           })}
                         </div>
-                        <button onClick={select}>Highlight selection</button>
+                        <button className="selectText" onClick={select}>
+                          <Highlighter size={16} /> Highlight selection
+                        </button>
                       </>
                     )}
                   </article>
@@ -753,20 +831,38 @@ export function Reader({
                           }
                           void run(async () => {
                             const previous = window.scrollY;
-                            await api(path + "/highlights", {
+                            const newMark = await api<string>(path + "/highlights", {
                               ...draft,
                               categories,
                               perspective: data.get("side"),
                               note: data.get("note"),
                             });
+                            let unlinked = false;
+                            if (data.get("point")) {
+                              try {
+                                await save({
+                                  kind: "LINK",
+                                  title: String(data.get("relationship")),
+                                  mark: newMark,
+                                  point: String(data.get("point")),
+                                });
+                              } catch {
+                                unlinked = true;
+                              }
+                            }
                             setMine(true);
                             setQuery("");
                             window.getSelection()?.removeAllRanges();
                             await load(page.source.id);
+                            if (unlinked)
+                              setError(
+                                "Highlight saved. The link failed. Choose Link evidence on the saved highlight to retry.",
+                              );
                             requestAnimationFrame(() => window.scrollTo(0, previous));
                           });
                         }}
                       >
+                        <h2>Selected passage</h2>
                         <small>{lines(page, draft.start, draft.end)} · Private</small>
                         <blockquote>{page.text.slice(draft.start, draft.end)}</blockquote>
                         <fieldset>
@@ -797,6 +893,30 @@ export function Reader({
                           Note (optional)
                           <textarea name="note" maxLength={4000} />
                         </label>
+                        {points(entries).length > 0 && (
+                          <details className="selectionLink">
+                            <summary>Link to a case point</summary>
+                            <label>
+                              Point
+                              <select name="point">
+                                <option value="">No link</option>
+                                {points(entries).map((t) => (
+                                  <option key={t.id} value={t.id}>
+                                    {pointLabel(t, entries)}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                            <label>
+                              Relationship
+                              <select name="relationship">
+                                <option>Supports</option>
+                                <option>Challenges</option>
+                                <option>Context</option>
+                              </select>
+                            </label>
+                          </details>
+                        )}
                         <div className="bar">
                           <button className="primary" disabled={busy}>
                             Save privately
@@ -809,16 +929,30 @@ export function Reader({
                     ) : (
                       <>
                         <h2>
-                          Highlights <small>{shown.length}</small>
+                          <Bookmark size={18} />
+                          Highlights <small>{matching.length}</small>
                         </h2>
                         <label className="noteSearch">
-                          Find a quote, tag or note
+                          Find a quote, tag, note or point
                           <input
                             type="search"
                             value={query}
                             onChange={(e) => setQuery(e.target.value)}
                           />
                         </label>
+                        {shown.length > 0 && !matching.length && (
+                          <p role="status">
+                            No matching highlights.{" "}
+                            <button
+                              onClick={() => {
+                                setQuery("");
+                                showGroup([]);
+                              }}
+                            >
+                              Clear filters
+                            </button>
+                          </p>
+                        )}
                         {!shown.length && (
                           <div className="noteEmpty">
                             <strong>No visible highlights</strong>
@@ -838,75 +972,78 @@ export function Reader({
                             Show all highlights
                           </button>
                         )}
-                        {shown
-                          .filter((h) => !overlaps.length || overlaps.includes(h.id))
-                          .filter((h) =>
-                            [h.quote, h.note, h.perspective, ...h.categories]
-                              .join(" ")
-                              .toLowerCase()
-                              .includes(query.toLowerCase()),
-                          )
-                          .map((h) => (
-                            <section id={"note-" + h.id} className="note" key={h.id}>
-                              <small>
-                                {title(h.visibility)} · {title(h.perspective)}
-                              </small>
-                              <button className="jump" onClick={() => jump(h)}>
-                                {lines(page, h.start, h.end)} · {h.categories.map(title).join(", ")}
+                        {matching.map((h) => (
+                          <section
+                            id={"note-" + h.id}
+                            className="note"
+                            data-active={focus === h}
+                            key={h.id}
+                          >
+                            <div className="noteTags">
+                              {h.categories.map((t) => (
+                                <span key={t} className={"chip " + t}>
+                                  {title(t)}
+                                </span>
+                              ))}
+                            </div>
+                            <small>
+                              {title(h.visibility)} · {title(h.perspective)}
+                            </small>
+                            <button className="jump" onClick={() => jump(h)}>
+                              {lines(page, h.start, h.end)}
+                            </button>
+                            <blockquote>{h.quote}</blockquote>
+                            <small>{h.byline}</small>
+                            {h.note && <p>{h.note}</p>}
+                            <Links
+                              follow={follow}
+                              {...{ h, entries, captain, save, pages, open }}
+                            />
+                            {(h.visibility === "PRIVATE" ||
+                              (captain && h.visibility === "TEAM")) && (
+                              <details key={h.version}>
+                                <summary>Edit note</summary>
+                                <form
+                                  onSubmit={(e) => {
+                                    e.preventDefault();
+                                    void action(h, "note", {
+                                      version: h.version,
+                                      note: new FormData(e.currentTarget).get("note"),
+                                    });
+                                  }}
+                                >
+                                  <label>
+                                    Note
+                                    <textarea name="note" maxLength={4000} defaultValue={h.note} />
+                                  </label>
+                                  <button disabled={busy}>Save changes</button>
+                                </form>
+                              </details>
+                            )}
+                            {h.visibility === "PRIVATE" && !h.submitted && (
+                              <button disabled={busy} onClick={() => action(h, "submit")}>
+                                Submit for team review
                               </button>
-                              <blockquote>{h.quote}</blockquote>
-                              <small>{h.byline}</small>
-                              {h.note && <p>{h.note}</p>}
-                              <Links {...{ h, entries, captain, save, pages, open }} />
-                              {(h.visibility === "PRIVATE" ||
-                                (captain && h.visibility === "TEAM")) && (
-                                <details key={h.version}>
-                                  <summary>Edit note</summary>
-                                  <form
-                                    onSubmit={(e) => {
-                                      e.preventDefault();
-                                      void action(h, "note", {
-                                        version: h.version,
-                                        note: new FormData(e.currentTarget).get("note"),
-                                      });
-                                    }}
-                                  >
-                                    <label>
-                                      Note
-                                      <textarea
-                                        name="note"
-                                        maxLength={4000}
-                                        defaultValue={h.note}
-                                      />
-                                    </label>
-                                    <button disabled={busy}>Save changes</button>
-                                  </form>
-                                </details>
-                              )}
-                              {h.visibility === "PRIVATE" && !h.submitted && (
-                                <button disabled={busy} onClick={() => action(h, "submit")}>
-                                  Submit for team review
+                            )}
+                            {captain && h.visibility === "PENDING" && (
+                              <div className="bar">
+                                <button
+                                  disabled={busy}
+                                  className="primary"
+                                  onClick={() => action(h, "review", { approve: true })}
+                                >
+                                  Approve
                                 </button>
-                              )}
-                              {captain && h.visibility === "PENDING" && (
-                                <div className="bar">
-                                  <button
-                                    disabled={busy}
-                                    className="primary"
-                                    onClick={() => action(h, "review", { approve: true })}
-                                  >
-                                    Approve
-                                  </button>
-                                  <button
-                                    disabled={busy}
-                                    onClick={() => action(h, "review", { approve: false })}
-                                  >
-                                    Decline
-                                  </button>
-                                </div>
-                              )}
-                            </section>
-                          ))}
+                                <button
+                                  disabled={busy}
+                                  onClick={() => action(h, "review", { approve: false })}
+                                >
+                                  Decline
+                                </button>
+                              </div>
+                            )}
+                          </section>
+                        ))}
                       </>
                     )}
                   </aside>
