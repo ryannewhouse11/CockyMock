@@ -13,7 +13,7 @@ import {
   ArrowUpRight,
   ArrowDown,
   ArrowUp,
-  BookOpen,
+  Play,
   Check,
   ChevronDown,
   ChevronRight,
@@ -159,6 +159,29 @@ export function ExamStart({
   );
 }
 
+function roman(n: number) {
+  let result = "";
+  for (const [value, text] of [
+    [500, "D"],
+    [400, "CD"],
+    [100, "C"],
+    [90, "XC"],
+    [50, "L"],
+    [40, "XL"],
+    [10, "X"],
+    [9, "IX"],
+    [5, "V"],
+    [4, "IV"],
+    [1, "I"],
+  ] as const) {
+    while (n >= value) {
+      result += text;
+      n -= value;
+    }
+  }
+  return result;
+}
+
 type WorkspaceProps = {
   d: Doc;
   blocks: Block[];
@@ -176,7 +199,7 @@ type WorkspaceProps = {
   switchTo: (target: ExamTarget) => void;
   expand: () => void;
   cursor: (id: string, n: number) => void;
-  pace: number;
+  rehearse: () => void;
   refreshSources: () => Promise<void>;
 };
 type Drag = { type: "group" | "row"; index: number };
@@ -197,7 +220,7 @@ export function ExamWorkspace({
   switchTo,
   expand,
   cursor,
-  pace,
+  rehearse,
   refreshSources,
 }: WorkspaceProps) {
   const cross = d.kind === "CROSS",
@@ -210,8 +233,17 @@ export function ExamWorkspace({
   const [sourceId, changeSource] = useState("");
   const [search, find] = useState<string | null>(null);
   const [finder, setFinder] = useState(false);
-  const [drawer, setDrawer] = useState("");
-  const [browse, readMore] = useState(false);
+  const [panel, setPanel] = useState<"Highlights" | "Affidavit">("Highlights");
+  const [query, searchHighlights] = useState("");
+  const [mobile, setMobile] = useState(() => window.matchMedia("(max-width:760px)").matches);
+  const [mobileOpen, togglePanel] = useState(false);
+  const analysis = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const media = window.matchMedia("(max-width:760px)");
+    const resize = () => setMobile(media.matches);
+    media.addEventListener("change", resize);
+    return () => media.removeEventListener("change", resize);
+  }, []);
   const [rename, nameGroup] = useState<number | null>(null);
   const [tools, menu] = useState("");
   const [width, resize] = useState(44);
@@ -250,13 +282,6 @@ export function ExamWorkspace({
     ? pages.find((p) => p.source.document === d.witness && current(p, pages))
     : undefined;
   const title = witness ? witnessName(witness) : d.title;
-  const words = blocks
-    .map((b) => b.prompt + " " + b.answer)
-    .join(" ")
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean).length;
-  const seconds = Math.ceil((words * 60) / pace);
   const cited = blocks.filter((b) => links.some((l) => l.id === b.evidence)).length;
   const stale = blocks.some(
     (b) => b.evidence && !b.retained && !links.find((l) => l.id === b.evidence)?.latest,
@@ -270,7 +295,7 @@ export function ExamWorkspace({
       setRange(undefined);
       changeSource("");
       menu("");
-      setDrawer("");
+      togglePanel(false);
     }
     point(i);
   }
@@ -293,14 +318,29 @@ export function ExamWorkspace({
     find(null);
     setFinder(false);
     if (!cross) {
-      setDrawer(blocks[i].id);
-      readMore(false);
-      return;
+      setPanel("Affidavit");
+      togglePanel(true);
+      if (link.id !== blocks[i].evidence)
+        setRange({ source: link.page.source.id, start: link.mark.start, end: link.mark.end });
     }
     requestAnimationFrame(() => {
       const r = reading.current?.querySelector<HTMLElement>("[data-excerpt=true]");
       r?.scrollIntoView({ block: "center", behavior: "instant" });
     });
+  }
+  // Preserve the highlight relationship when a user follows it to the source first.
+  function selectionId(selection: SelectionRef) {
+    if (!cross) {
+      const highlight = links.find(
+        (l) =>
+          !l.id.startsWith("range:") &&
+          l.page.source.id === selection.source &&
+          l.mark.start === selection.start &&
+          l.mark.end === selection.end,
+      );
+      if (highlight) return highlight.id;
+    }
+    return refId(selection);
   }
   function attach(id: string, i = focus) {
     if (!edit || !blocks[i]) return;
@@ -311,10 +351,11 @@ export function ExamWorkspace({
     )
       return;
     patch(i, { evidence: id, retained: false });
+    if (!cross && mobile) togglePanel(false);
+
     setRange(undefined);
     window.getSelection()?.removeAllRanges();
     setFinder(false);
-    readMore(false);
   }
   function add(newGroup = false, ref?: string) {
     if (!edit || blocks.length >= 500) return;
@@ -463,7 +504,7 @@ export function ExamWorkspace({
     const start = offset(r.startContainer, r.startOffset),
       end = offset(r.endContainer, r.endOffset);
     if (start === undefined || end === undefined || !page.text.slice(start, end).trim()) return;
-    readMore(false);
+
     setRange({ source: page.source.id, start, end });
   }
   async function highlight(category: string) {
@@ -533,7 +574,7 @@ export function ExamWorkspace({
   const addQ = edit && (
     <button className="solidExam" disabled={blocks.length >= 500} onClick={() => add()}>
       <Plus size={20} />
-      Question
+      {cross ? "Question" : "Add question"}
     </button>
   );
   const addGroup = edit && (
@@ -544,7 +585,7 @@ export function ExamWorkspace({
   );
   function groupLabel(g: typeof selected, j: number) {
     const first = g.rows[0].id;
-    const collapsed = cross ? fold.has(first) : selected !== g;
+    const collapsed = fold.has(first);
     return (
       <div className="pocketHeader" {...dragProps("group", j)}>
         {grip("group", j)}
@@ -570,10 +611,11 @@ export function ExamWorkspace({
         ) : (
           <button
             className="pocketName"
-            aria-expanded={!collapsed}
+            aria-expanded={cross ? !collapsed : undefined}
             onClick={() => {
               if (!cross) {
                 select(g.index);
+                if (edit) nameGroup(g.index);
                 return;
               }
               const next = new Set(fold);
@@ -586,12 +628,20 @@ export function ExamWorkspace({
               setFold(next);
             }}
           >
-            {collapsed ? <ChevronRight size={19} /> : <ChevronDown size={19} />}
-            <span>{g.name}</span>
-            <small>
-              {g.rows.length}
-              {cross ? (g.rows.length === 1 ? " question" : " questions") : ""}
-            </small>
+            {cross ? (
+              <>
+                {collapsed ? <ChevronRight size={19} /> : <ChevronDown size={19} />}
+                <span>{g.name}</span>
+                <small>
+                  {g.rows.length}
+                  {g.rows.length === 1 ? " question" : " questions"}
+                </small>
+              </>
+            ) : (
+              <span>
+                {roman(j + 1)}. {g.name}
+              </span>
+            )}
           </button>
         )}
         {edit && rename !== g.index && (
@@ -617,66 +667,8 @@ export function ExamWorkspace({
         [n]?.scrollIntoView({ block: "center" });
     }
     const selectedMarks = page.highlights.filter(
-      (h) => h.visibility === "PRIVATE" || h.visibility === "TEAM",
+      (h) => (h.visibility === "PRIVATE" && (cross || !d.shared)) || h.visibility === "TEAM",
     );
-    if (!cross && chosen && !browse) {
-      const source = page;
-      return (
-        <>
-          <div className="sourceHead">
-            <BookOpen size={22} />
-            <h2>Evidence for Q{focus + 1}</h2>
-            <button
-              aria-label="Browse affidavit"
-              onClick={() => {
-                readMore(true);
-                find("");
-              }}
-            >
-              <Search size={22} />
-            </button>
-            <button aria-label="Close evidence" onClick={() => setDrawer("")}>
-              <X size={18} />
-            </button>
-          </div>
-          <div className="quotePreview">
-            <button
-              className="quoteSource"
-              onClick={() => {
-                readMore(true);
-                requestAnimationFrame(() =>
-                  reading.current
-                    ?.querySelector("[data-excerpt=true]")
-                    ?.scrollIntoView({ block: "center" }),
-                );
-              }}
-            >
-              {source.source.document === d.witness
-                ? title.split(" ").at(-1) + " affidavit"
-                : source.source.title}{" "}
-              · {cite(source, chosen.start, chosen.end)} <ArrowUpRight size={16} />
-            </button>
-            <div>
-              <span>
-                “ <mark>{source.text.slice(chosen.start, chosen.end)}</mark> ”
-              </span>
-              {edit &&
-                (range ? (
-                  <button onClick={() => attach(refId(range))}>
-                    <Link2 size={18} />
-                    Attach citation
-                  </button>
-                ) : (
-                  <button onClick={() => readMore(true)}>
-                    <Link2 size={18} />
-                    Change citation
-                  </button>
-                ))}
-            </div>
-          </div>
-        </>
-      );
-    }
     const head = (
       <div className="sourceHead">
         <h2>{cross ? "Affidavit" : "Evidence for Q" + (focus + 1)}</h2>
@@ -694,11 +686,6 @@ export function ExamWorkspace({
         >
           <ListFilter size={21} />
         </button>
-        {!cross && (
-          <button aria-label="Close evidence" onClick={() => setDrawer("")}>
-            <X size={18} />
-          </button>
-        )}
       </div>
     );
     return (
@@ -799,7 +786,6 @@ export function ExamWorkspace({
                     disabled={!edit || !text.trim()}
                     data-line={line}
                     onClick={(e) => {
-                      readMore(false);
                       setRange({
                         source: page.source.id,
                         start: e.shiftKey && range ? Math.min(start, range.start) : start,
@@ -830,7 +816,7 @@ export function ExamWorkspace({
                   >
                     {range ? (
                       <>
-                        <button onClick={() => attach(refId(range))}>
+                        <button onClick={() => attach(selectionId(range))}>
                           <Link2 size={16} />
                           Link to Q{focus + 1}
                         </button>
@@ -859,7 +845,7 @@ export function ExamWorkspace({
                         Linked to Q{focus + 1}
                       </button>
                     )}
-                    <button onClick={() => add(false, range ? refId(range) : activeLink?.id)}>
+                    <button onClick={() => add(false, range ? selectionId(range) : activeLink?.id)}>
                       <Plus size={16} />
                       Draft question
                       <ArrowRight size={18} />
@@ -882,6 +868,104 @@ export function ExamWorkspace({
           })}
         </div>
       </>
+    );
+  }
+  function casePanel() {
+    const term = query.trim().toLowerCase();
+    const items = links
+      .filter(
+        (l) =>
+          l.latest &&
+          !l.id.startsWith("range:") &&
+          (term
+            ? [
+                l.page.source.title,
+                l.quote,
+                l.note,
+                ...l.mark.categories,
+                ...l.topics.map((t) => t.title),
+                cite(l.page, l.mark.start, l.mark.end),
+              ]
+                .join(" ")
+                .toLowerCase()
+                .includes(term)
+            : l.page === primary),
+      )
+      .sort((a, b) => a.mark.start - b.mark.start);
+    return (
+      <div className="directAnalysis" ref={analysis} role="region" aria-label="Case analysis">
+        <div className="analysisTitle">
+          <h2>Case analysis</h2>
+          {mobile && (
+            <button aria-label="Close case analysis" onClick={() => togglePanel(false)}>
+              <X size={18} />
+            </button>
+          )}
+        </div>
+        <div className="analysisTabs">
+          {(["Highlights", "Affidavit"] as const).map((t) => (
+            <button key={t} aria-pressed={panel === t} onClick={() => setPanel(t)}>
+              {t}
+            </button>
+          ))}
+        </div>
+        {panel === "Affidavit" ? (
+          affidavit()
+        ) : (
+          <>
+            <label className="highlightSearch">
+              <Search size={22} />
+              <input
+                type="search"
+                aria-label="Search highlights"
+                placeholder="Search highlights"
+                value={query}
+                onChange={(e) => searchHighlights(e.target.value)}
+              />
+            </label>
+            <div className="highlightResults">
+              {!items.length && (
+                <div className="emptyHighlights">
+                  <p>{term ? "No matching highlights." : "No highlights for this witness yet."}</p>
+                  <button onClick={() => setPanel("Affidavit")}>
+                    Select lines in the affidavit <ArrowRight size={17} />
+                  </button>
+                </div>
+              )}
+              {items.map((l) => {
+                const linked = blocks.flatMap((b, i) => (b.evidence === l.id ? [i] : []));
+                const category = l.mark.categories[0];
+                return (
+                  <div className="highlightEntry" key={l.id}>
+                    <div className="highlightMeta">
+                      {category && <span className={category}>{label(category)}</span>}
+                      <button onClick={() => showCitation(focus, l)} title={l.citation}>
+                        {l.page !== primary ? witnessName(l.page) + " · " : ""}
+                        {cite(l.page, l.mark.start, l.mark.end)} <ArrowUpRight size={18} />
+                      </button>
+                    </div>
+                    <p>“{l.quote}”</p>
+                    <div className="linkActions">
+                      {linked.map((i) => (
+                        <button key={i} onClick={() => reveal(i)}>
+                          <Link2 size={18} />
+                          Linked to Q{i + 1}
+                        </button>
+                      ))}
+                      {edit && !linked.includes(focus) && (
+                        <button className="linkThis" onClick={() => attach(l.id)}>
+                          <Link2 size={18} />
+                          Link to Q{focus + 1}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </>
+        )}
+      </div>
     );
   }
   function question(b: Block, i: number) {
@@ -941,7 +1025,14 @@ export function ExamWorkspace({
           if (cross) {
             setFinder(true);
             reading.current?.closest(".affPane")?.scrollIntoView({ block: "nearest" });
-          } else setDrawer(b.id);
+          } else {
+            setPanel("Highlights");
+            togglePanel(true);
+            requestAnimationFrame(() => {
+              analysis.current?.scrollIntoView({ block: "nearest" });
+              if (!mobile) analysis.current?.querySelector("input")?.focus();
+            });
+          }
         }}
       >
         <Link2 size={14} />
@@ -955,8 +1046,7 @@ export function ExamWorkspace({
         <div className="examRow" data-active={currentRow} {...dragProps("row", i)}>
           <div className="qIndex">
             {grip("row", i)}
-            {i + 1}
-            {cross ? "." : ""}
+            {i + 1}.
           </div>
           {field("prompt")}
           <div className="answerLine">
@@ -978,7 +1068,7 @@ export function ExamWorkspace({
           )}
         </div>
         {reorder("row", i)}
-        {!cross && b.id === drawer && <div className="inlineSource">{affidavit()}</div>}
+        {!cross && mobile && currentRow && mobileOpen && casePanel()}
       </div>
     );
   }
@@ -997,14 +1087,14 @@ export function ExamWorkspace({
       <div className="pocket" key={key} data-current={selected === g}>
         {groupLabel(g, j)}
         {reorder("group", j)}
-        {cross && !fold.has(key) && g.rows.map((b, n) => question(b, g.index + n))}
+        {(!cross || !fold.has(key)) && g.rows.map((b, n) => question(b, g.index + n))}
       </div>
     );
   });
   const back = (
     <button className="allExams" disabled={locked} onClick={close} aria-label="All exams">
       <ArrowLeft size={20} />
-      {!cross && "All exams"}
+      {!cross && "Exams"}
     </button>
   );
   return (
@@ -1072,47 +1162,42 @@ export function ExamWorkspace({
         </>
       ) : (
         <>
-          <div className="directRail">
+          <div className="crossBar directBar">
             {back}
             {chooser}
-            {side}
             {toggle}
-            <h2>Outline</h2>
-            {groupList}
-            {addGroup}
-            <div className="estimate">
-              {blocks.length} {blocks.length === 1 ? "question" : "questions"} ·{" "}
-              {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")} est.
-            </div>
+            {side}
+            {status}
+            <button className="startRehearsal" onClick={rehearse}>
+              <Play size={20} />
+              Rehearse
+            </button>
+            <button aria-label="Print exam" onClick={() => window.print()}>
+              <Printer size={24} />
+            </button>
           </div>
-          <div className="directDraft">
-            <div className="directBar">
-              <h1>{selected.name}</h1>
-              {status}
-              <button
-                aria-label="Case room evidence for this question"
-                onClick={() => {
-                  if (drawer) setDrawer("");
-                  else {
-                    readMore(true);
-                    setDrawer(blocks[focus].id);
-                  }
-                }}
-              >
-                <BookOpen size={18} />
-                Case room
-              </button>
-              <button aria-label="Print exam" onClick={() => window.print()}>
-                <Printer size={19} />
-              </button>
-              {addQ}
+          <div className="directBody">
+            <div className="directDraft">
+              {groupList}
+              <div className="addActions">
+                {addQ}
+                {addGroup}
+                {full}
+              </div>
+              {mobile && !mobileOpen && (
+                <button
+                  onClick={() => {
+                    togglePanel(true);
+                    requestAnimationFrame(() =>
+                      analysis.current?.scrollIntoView({ block: "nearest" }),
+                    );
+                  }}
+                >
+                  Case analysis
+                </button>
+              )}
             </div>
-            <div className="columnTitles">
-              <span>Question</span>
-              <span>Expected answer</span>
-            </div>
-            {selected.rows.map((b, n) => question(b, selected.index + n))}
-            {full}
+            {!mobile && casePanel()}
           </div>
         </>
       )}

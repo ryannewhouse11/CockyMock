@@ -538,210 +538,6 @@
     padding: 20px 0;
     gap: 24px;
   }
-  /* Direct examination */
-  .isDirect {
-    display: grid;
-    grid-template-columns: clamp(245px, 22.4%, 356px) minmax(0, 1fr);
-    min-height: calc(100dvh - 71px);
-  }
-  .directRail {
-    display: flex;
-    flex-direction: column;
-    border-right: 1px solid var(--hair);
-    padding: 26px clamp(12px, 1.6vw, 26px);
-    gap: 10px;
-    background: #fcfaf9;
-  }
-  .directRail .allExams,
-  .directRail > button:last-of-type {
-    align-self: start;
-  }
-  .desk .directRail .examName {
-    font:
-      600 var(--size) Inter,
-      sans-serif;
-    justify-content: space-between;
-    gap: 8px;
-    border: 1px solid #d5d1d0;
-    padding: 11px 13px;
-  }
-  .desk .directRail button.examSide {
-    border: 0;
-    align-self: start;
-    padding: 0 8px;
-    min-height: 26px;
-    font-size: 15px;
-  }
-  .directRail .examToggle {
-    margin: 3px 0 12px;
-  }
-  .desk .directRail h2 {
-    border-top: 1px solid var(--hair);
-    padding: 20px 0 8px;
-    font-size: clamp(22px, 1.7vw, 28px);
-  }
-  .directRail .pocket {
-    border: none;
-    border-radius: 9px;
-  }
-  .directRail .pocket[data-current="true"] {
-    background: #f6eaeb;
-  }
-  .directRail .pocketHeader {
-    min-height: 50px;
-    padding-inline: 4px;
-  }
-  .desk .directRail .pocketName {
-    font:
-      500 clamp(14px, 1.18vw, 19px)/1.25 Inter,
-      sans-serif;
-    gap: 12px;
-  }
-  .desk .directRail .pocket[data-current="true"] .pocketName {
-    color: var(--wine);
-    font-weight: 650;
-  }
-  .directRail .pocketName small {
-    font-size: 0.9em;
-    color: inherit;
-  }
-  .estimate {
-    margin-top: auto;
-    padding-top: 16px;
-    border-top: 1px solid var(--hair);
-    font-size: 16px;
-  }
-  .directBar {
-    padding: clamp(24px, 2.2vw, 36px) 2.4%;
-    gap: 20px;
-  }
-  .desk .directBar h1 {
-    margin-right: auto;
-    font-size: clamp(31px, 3vw, 48px);
-  }
-  .directBar button:not(.solidExam) {
-    color: #221b1d !important;
-  }
-  .columnTitles,
-  .isDirect .examRow {
-    display: grid;
-    grid-template-columns: 9% 40% minmax(0, 1fr) 32px;
-    gap: 0 12px;
-    border-block: 1px solid var(--hair);
-    align-items: start;
-  }
-  .columnTitles {
-    padding: 17px 0;
-    text-transform: uppercase;
-    font:
-      650 14px/1.4 Inter,
-      sans-serif;
-    letter-spacing: 0.07em;
-    color: #4c4747;
-  }
-  .columnTitles span:first-child {
-    grid-column: 2;
-    padding-left: 7px;
-  }
-  .columnTitles span:last-child {
-    padding-left: 36px;
-  }
-  .isDirect .examRow {
-    padding: 20px 0;
-    border-top: none;
-  }
-  .isDirect .examRow[data-active="true"] {
-    background: #fcf7f7;
-  }
-  .isDirect .qIndex {
-    justify-content: space-evenly;
-    padding-top: 0;
-  }
-  .isDirect .examRow .editQuestion {
-    grid-column: 4;
-  }
-  .isDirect .answerLine {
-    border-left: 1px solid var(--hair);
-    padding-left: 28px;
-  }
-  .desk .isDirect textarea.answer {
-    font-weight: 400;
-  }
-  .desk .isDirect .answerLine button {
-    margin-left: 4px;
-  }
-  .desk .directDraft > .toFull {
-    float: right;
-    margin: 18px 2.4%;
-  }
-  .inlineSource {
-    margin: 16px 2% 14px 10%;
-    border: 1px solid var(--hair);
-    border-radius: 14px;
-    padding: 0 16px;
-    background: #fff;
-  }
-  .inlineSource .affText {
-    max-height: 280px;
-    padding: 10px 2px;
-  }
-  .inlineSource .affLine {
-    font-size: 18px;
-    padding: 2px 0;
-  }
-  .inlineSource .sourceHead {
-    min-height: 52px;
-    border-bottom: 1px solid var(--hair);
-  }
-  .desk .inlineSource h2 {
-    font:
-      650 17px Inter,
-      sans-serif;
-  }
-  .quotePreview {
-    padding: 12px 12px 24px;
-    overflow-wrap: anywhere;
-  }
-  .quotePreview > div {
-    display: flex;
-    gap: 16px;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    margin: 9px 4px 0;
-  }
-  .quotePreview span {
-    flex: 1 1 210px;
-    white-space: pre-wrap;
-  }
-  .quotePreview mark {
-    background: #ffefac;
-    padding: 2px 4px;
-    border-radius: 5px;
-    box-decoration-break: clone;
-  }
-  .desk .quotePreview .quoteSource {
-    text-decoration: underline;
-    text-underline-offset: 4px;
-    text-align: left;
-  }
-  .desk .quotePreview > div button {
-    border: 1px solid var(--wine);
-    padding: 10px 14px;
-  }
-  .inlineSource .sourceHead {
-    background: #fcfaf9;
-    padding: 0 16px;
-    margin: 0 -16px;
-    border-radius: 14px 14px 0 0;
-  }
-  .isDirect .examRow[data-active="true"] textarea:placeholder-shown {
-    background: white;
-    border-color: var(--hair);
-  }
-  .desk .examWorkspace textarea:focus {
-    border-color: var(--wine);
-  }
   .examWarning {
     background: #fff1ca !important;
   }
@@ -824,39 +620,6 @@
     padding: 13px 26px;
     font-size: clamp(16px, 1.25vw, 20px);
   }
-  .isDirect .examRow:not(:hover, :focus-within, [data-active="true"]) .addCitation {
-    position: absolute;
-    opacity: 0;
-  }
-  .isDirect .examRow:focus-within .addCitation {
-    display: inline-flex;
-  }
-  .desk .directRail .pocketName {
-    font-size: clamp(15px, 1.24vw, 20px);
-  }
-  .desk .directRail .grip svg,
-  .desk .directBar svg,
-  .desk .directRail .examName svg {
-    width: 22px;
-    height: 22px;
-  }
-  .directBar .editStatus {
-    padding-right: 23px;
-    border-right: 1px solid #ccc;
-  }
-  .directDraft {
-    padding-left: 1.2%;
-    padding-right: 1.2%;
-  }
-  .directBar {
-    padding-inline: 1%;
-  }
-  .inlineSource .sourceHead {
-    min-height: 60px;
-  }
-  .desk .inlineSource h2 {
-    font-size: 20px;
-  }
 }
 @media screen and (max-width: 1050px) {
   .examWorkspace .crossBar,
@@ -883,20 +646,6 @@
   }
   .desk .examToggle button {
     min-width: 64px;
-  }
-  .isDirect .examRow {
-    grid-template-columns: 60px 42% minmax(0, 1fr) 24px;
-    gap: 0 4px;
-  }
-  .columnTitles {
-    grid-template-columns: 60px 42% auto;
-    gap: 4px;
-  }
-  .desk .directBar h1 {
-    width: 100%;
-  }
-  .directBar .editStatus {
-    margin-left: 0;
   }
   .affPane,
   .crossDraft {
@@ -966,8 +715,7 @@
   .affText {
     padding: 6px 0 30px;
   }
-  .affLine,
-  .inlineSource .affLine {
+  .affLine {
     font-size: 16px;
     gap: 10px;
     padding: 3px 0;
@@ -1003,86 +751,6 @@
   .editQuestion {
     opacity: 1 !important;
   }
-  .isDirect {
-    display: block;
-  }
-  .directRail {
-    padding: 10px 14px;
-    display: flex;
-    flex-flow: row wrap;
-    align-items: center;
-    border: 0;
-    border-bottom: 1px solid var(--hair);
-    gap: 4px;
-  }
-  .directRail .allExams {
-    width: 100%;
-    justify-content: flex-start !important;
-  }
-  .directRail .examName {
-    flex: 1;
-  }
-  .directRail .examToggle {
-    margin: 0;
-  }
-  .desk .directRail h2 {
-    width: 100%;
-    padding: 10px 0 2px;
-    border-top: 0;
-  }
-  .directRail .pocket {
-    min-width: min(100%, 150px);
-    max-width: 100%;
-  }
-  .desk .directRail .pocketName {
-    font-size: 14px;
-  }
-  .directRail .estimate {
-    border: 0;
-    padding: 0;
-    margin: auto 4px auto auto;
-    font-size: 13px;
-  }
-  .directBar {
-    padding: 14px;
-    gap: 5px;
-  }
-  .desk .directBar h1 {
-    font-size: 27px;
-  }
-  .desk .directBar button {
-    font-size: 13px;
-  }
-  .desk .directBar .solidExam {
-    padding: 7px 9px;
-  }
-  .columnTitles {
-    display: none;
-  }
-  .isDirect .examRow {
-    grid-template-columns: 48px minmax(0, 1fr) 30px;
-    padding: 12px 5px;
-  }
-  .isDirect .answerLine {
-    grid-column: 2;
-    padding: 0;
-    border: 0;
-  }
-  .isDirect .examRow .editQuestion {
-    grid-column: 3;
-  }
-  .inlineSource {
-    margin: 8px;
-    padding: 0 9px;
-  }
-  .desk .examWorkspace .inlineSource h2 {
-    font-size: 16px;
-  }
-  .inlineSource .sourceHead {
-    gap: 2px;
-    margin: 0 -9px;
-    padding: 0 8px;
-  }
   .desk .examLauncher {
     padding: 14px;
     gap: 10px;
@@ -1109,10 +777,6 @@
   }
   .examWorkspace .crossBar {
     gap: 5px;
-  }
-  .desk .directBar button {
-    padding: 4px;
-    gap: 3px;
   }
 }
 
@@ -1151,5 +815,393 @@
   }
   .studio:has(.scriptTitle) .scriptTitle {
     break-after: avoid;
+  }
+}
+@media screen {
+  .desk .directBar .allExams {
+    color: var(--wine);
+    border-right: 1px solid var(--hair);
+    border-radius: 0;
+    padding-right: 1.8vw;
+  }
+  .desk .directBar .examName {
+    font-size: clamp(25px, 2.25vw, 36px);
+  }
+  .desk .directBar .startRehearsal {
+    border: 1px solid var(--wine);
+    padding: 8px 17px;
+    gap: 12px;
+  }
+  .desk .directBar button[aria-label="Print exam"] {
+    color: var(--ink);
+  }
+  .desk .directBar .editStatus {
+    border-right: 1px solid var(--hair);
+    padding-right: 1.7vw;
+  }
+  .directBar .editStatus svg {
+    color: #176633;
+  }
+  .directBody {
+    display: grid;
+    grid-template-columns: minmax(0, 67%) minmax(0, 1fr);
+    height: calc(100dvh - 71px - clamp(80px, 7vw, 110px));
+    min-height: 510px;
+  }
+  .directDraft,
+  .directAnalysis {
+    padding: clamp(20px, 2vw, 32px) 1.8vw;
+    scrollbar-width: thin;
+    overflow: auto;
+  }
+  .directDraft {
+    padding-top: clamp(26px, 2.25vw, 36px);
+  }
+  .directDraft .pocket {
+    border: 0;
+    margin: 0 0 1.2vw;
+  }
+  .directDraft .pocket:has(+ .addActions) {
+    margin-bottom: 1vw;
+  }
+  .directDraft .pocketHeader {
+    min-height: 0;
+    position: relative;
+    margin: 0 1.1vw 0.72vw;
+    border-bottom: 1px solid #c9c4c4;
+  }
+  .desk .directDraft .pocketName,
+  .desk .directAnalysis h2 {
+    font: 700 clamp(25px, 2.2vw, 35px)/1.15 var(--face);
+    letter-spacing: -0.027em;
+    overflow-wrap: anywhere;
+  }
+  .desk .directDraft .pocketName {
+    padding: 0 0 8px;
+  }
+  .directDraft .grip {
+    position: absolute;
+    left: -23px;
+  }
+  .directDraft .qIndex .grip {
+    left: 0;
+  }
+  .directDraft .pocketHeader:not(:hover, :focus-within) .grip,
+  .directDraft .examRow:not(:hover, :focus-within) :is(.grip, .editQuestion) {
+    opacity: 0;
+  }
+  .directDraft .examRow {
+    grid-template-columns: 4.5vw minmax(0, 1fr) 32px;
+    padding: clamp(8px, 0.55vw, 11px) 0;
+    margin-bottom: 0.45vw;
+    gap: 4px 12px;
+    border-radius: 9px;
+  }
+  .directDraft .examRow[data-active="true"] {
+    background: #faf0f1;
+  }
+  .directDraft .examRow[data-active="true"]::before {
+    display: none;
+  }
+  .directDraft .qIndex {
+    font:
+      500 clamp(16px, 1.32vw, 21px)/1.5 Inter,
+      sans-serif;
+    color: #615959;
+    padding: 2px 0 0;
+    justify-content: center;
+  }
+  .desk .directDraft textarea {
+    font: 700 clamp(21px, 1.75vw, 28px)/1.25 var(--face);
+    letter-spacing: -0.018em;
+    padding: 1px 3px;
+    overflow-wrap: anywhere;
+  }
+  .desk .directDraft textarea:focus {
+    border-color: transparent;
+    background: transparent;
+    outline: 0;
+    box-shadow: none;
+  }
+  .desk .directDraft textarea:focus-visible {
+    box-shadow: 0 1px #c79a9f;
+  }
+  .directDraft .answerLine {
+    grid-column: 2;
+    padding-left: 1.1vw;
+  }
+  .desk .directDraft textarea.answer {
+    font: italic clamp(19px, 1.58vw, 25px)/1.3 var(--face);
+    letter-spacing: 0;
+  }
+  .desk .directDraft textarea.answer::placeholder {
+    font-style: italic;
+  }
+  .desk .directDraft .answerLine button {
+    gap: 9px;
+    font-size: clamp(15px, 1.23vw, 20px);
+    color: var(--wine);
+    text-decoration: underline;
+    text-underline-offset: 5px;
+    margin-top: 8px;
+    min-height: 32px;
+  }
+  .desk .directDraft .answerLine button svg:first-child {
+    width: 21px;
+    height: 21px;
+  }
+  .directDraft .examRow:not([data-active="true"]) .addCitation {
+    display: none;
+  }
+  .directDraft .addActions {
+    padding: 2px 1.1vw 18px;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .desk .directDraft .solidExam {
+    font-size: clamp(16px, 1.3vw, 21px);
+    padding: 10px 20px;
+  }
+  .directDraft .toFull {
+    margin-left: auto;
+  }
+  .directAnalysis {
+    border-left: 1px solid #cbc6c5;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .analysisTitle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .analysisTabs {
+    display: flex;
+    gap: 8px;
+    border-bottom: 1px solid #c7c2c2;
+    margin: 1vw 0 1.6vw;
+  }
+  .desk .analysisTabs button {
+    border-radius: 0;
+    color: #393437;
+    font-size: clamp(16px, 1.35vw, 22px);
+    padding: 10px 1.3vw 12px;
+    font-weight: 500;
+    border-bottom: 4px solid transparent;
+  }
+  .desk .analysisTabs button[aria-pressed="true"] {
+    color: var(--wine);
+    border-color: var(--wine);
+    font-weight: 700;
+  }
+  .desk .highlightSearch {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    border: 1px solid #bcb7b7;
+    border-radius: 9px;
+    padding-inline: 12px;
+    flex-shrink: 0;
+  }
+  .desk .highlightSearch:focus-within {
+    outline: 2px solid var(--wine);
+  }
+  .desk .highlightSearch input {
+    width: 100%;
+    min-height: 44px;
+    border: 0;
+    outline: none;
+    background: none;
+    box-shadow: none;
+    padding: 5px 0;
+    font-size: clamp(16px, 1.28vw, 20px);
+  }
+  .highlightResults {
+    overflow: auto;
+    scrollbar-width: thin;
+    margin-top: 0.6vw;
+  }
+  .highlightEntry {
+    padding: 1.65vw 0;
+    border-bottom: 1px solid #c7c2c2;
+  }
+  .highlightMeta,
+  .linkActions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 1.65vw;
+  }
+  .highlightMeta > span {
+    background: #dcecf9;
+    padding: 4px 10px;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: clamp(14px, 1.14vw, 18px);
+  }
+  .highlightMeta > .BIAS {
+    background: #ffe7c4;
+  }
+  .highlightMeta > .HELPFUL {
+    background: #d9f1df;
+  }
+  .highlightMeta > .DAMAGING {
+    background: #ffdbdc;
+  }
+  .highlightMeta > .NEUTRAL {
+    background: #fff2ac;
+  }
+  .desk .highlightMeta button {
+    font-size: clamp(15px, 1.24vw, 20px);
+    text-decoration: underline;
+    text-underline-offset: 5px;
+    padding: 0;
+  }
+  .desk .highlightEntry p {
+    margin: 0.5vw 0;
+    font: italic clamp(19px, 1.55vw, 25px)/1.36 var(--face);
+    overflow-wrap: anywhere;
+  }
+  .desk .linkActions button {
+    color: #5d5455;
+  }
+  .desk .linkActions .linkThis {
+    border: 1px solid #b06b71;
+    color: var(--wine);
+    padding: 8px 13px;
+    margin-top: 6px;
+  }
+  .emptyHighlights p {
+    font-size: 16px;
+  }
+  .directAnalysis .affLine {
+    font-size: clamp(16px, 1.22vw, 20px);
+    gap: 9px;
+    padding-block: 3px;
+  }
+  .directAnalysis .sourceHead {
+    min-height: 44px;
+  }
+  .desk .directAnalysis .sourceHead h2 {
+    font:
+      600 16px Inter,
+      sans-serif;
+  }
+  .directAnalysis .sourceTools {
+    margin-left: 0;
+  }
+  .directAnalysis .sourceTools :is(button, select) {
+    font-size: 14px;
+  }
+  .directAnalysis .affSearch input {
+    width: 60%;
+  }
+}
+@media screen and (max-width: 1050px) {
+  .directBody {
+    grid-template-columns: minmax(0, 60%) minmax(0, 1fr);
+  }
+  .desk .directBar .startRehearsal {
+    padding: 6px;
+    gap: 4px;
+    font-size: 14px;
+  }
+  .directDraft .examRow {
+    grid-template-columns: 47px minmax(0, 1fr) 26px;
+    gap: 2px 4px;
+  }
+  .directDraft .qIndex {
+    justify-content: end;
+  }
+  .directDraft .pocketHeader {
+    margin-left: 16px;
+  }
+  .desk .directBar .examName {
+    font-size: 22px;
+  }
+}
+@media screen and (max-width: 760px) {
+  .directBody {
+    display: block;
+    height: auto;
+    min-height: 0;
+  }
+  .desk .directBar .allExams {
+    font-size: 0;
+    gap: 0;
+  }
+  .desk .directBar .examName {
+    font-size: 20px;
+  }
+  .desk .directBar .editStatus {
+    border: none;
+  }
+  .desk .directBar button[aria-label="Print exam"] {
+    order: 4;
+  }
+  .directDraft {
+    padding: 18px 9px;
+  }
+  .directDraft .pocketHeader {
+    margin-left: 20px;
+  }
+  .directDraft .pocket {
+    margin-bottom: 18px;
+  }
+  .directDraft .examRow {
+    grid-template-columns: 32px minmax(0, 1fr) 24px;
+  }
+  .directDraft .examRow .grip {
+    display: none;
+  }
+  .directDraft .pocketHeader .grip,
+  .directDraft .examRow[data-active="true"] .editQuestion {
+    opacity: 1 !important;
+  }
+  .directDraft .addActions {
+    gap: 6px;
+  }
+  .desk .directDraft .solidExam {
+    font-size: 15px;
+    padding: 8px;
+  }
+  .directAnalysis {
+    margin: 8px 4px 12px;
+    border: 1px solid var(--hair);
+    border-radius: 10px;
+    padding: 12px;
+    max-height: 65dvh;
+    scroll-margin-top: 80px;
+  }
+  .directAnalysis:has(.affText) {
+    height: 60dvh;
+  }
+  .analysisTabs {
+    margin-bottom: 12px;
+  }
+  .desk .analysisTabs button {
+    padding-inline: 12px;
+  }
+  .highlightEntry {
+    padding: 14px 0;
+  }
+  .desk .highlightEntry p {
+    margin: 6px 0;
+  }
+  .desk .directAnalysis h2 {
+    font-size: 21px;
+  }
+  .desk .directDraft textarea.answer {
+    font-size: 18px;
+  }
+}
+@media screen and (hover: hover) {
+  .highlightEntry:not(:hover, :focus-within) .linkActions button + .linkThis {
+    opacity: 0;
+  }
+  .directDraft .examRow:not(:hover) :is(.grip, .editQuestion):not(:focus-visible) {
+    opacity: 0;
   }
 }
