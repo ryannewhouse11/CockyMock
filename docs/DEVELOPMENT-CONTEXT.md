@@ -85,3 +85,11 @@ Case room opens a current witness with a personal highlight first, then one with
 In Exams → Writing, select a question and open Case analysis. Linked shows its current citation. Choose a relationship to see evidence across witnesses. Inserting a quote appends the text and attaches the citation. Existing citations require confirmation before replacement. Historical citations stay in the revision review flow.
 
 Verification uses the regular and hosted frontend builds, TypeScript and isolated fictional browser checks. Recheck reader links in both directions, sidebar filters, narrow screens and the three print layouts when editing this flow. Physical printer verification remains open.
+
+### December 23 · Direct and cross editors
+
+Exams opens the witness, side and visibility picker. Direct uses an outline and paired question and answer fields. Case room opens the source for the active row. Pick a line or select text and attach the excerpt. Cross places the affidavit beside collapsible pockets. Click a line number, Shift-click an end line or select text, then link it to the active question or draft another. Drag a handle or use its arrow keys to change order.
+
+Open full exam retains revision review, comments, timing, printing and captain controls. Private quick drafts remain available on the Exams page for members who have them. Earlier manuscripts still open from their document cards. Flyway V7 adds the optional witness document ID. A new passage stores the source revision and character offsets independently of any personal annotations. Existing annotation links still work. Incomplete crosses can be saved. Approval requires a question and source on every row.
+
+Recheck both editors with fictional sources, including an earlier release, a missing citation, shared revision approval, reordering, narrow screens and all three print layouts. The questions-only cross copy includes references. Witness copies omit sources. Physical printing remains unverified.

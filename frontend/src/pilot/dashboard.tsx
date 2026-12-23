@@ -33,7 +33,6 @@ export function Dashboard({
     .flatMap((p) => p.highlights)
     .filter((h) => ["TEAM", "PRIVATE"].includes(h.visibility));
   const pending = pages.filter((p) => p.highlights.some((h) => h.visibility === "PENDING"));
-  const drafts = entries.filter((e) => ["DIRECT", "CROSS"].includes(e.kind));
   const questions = entries.filter(
     (e) => e.kind === "QUESTION" && !entries.some((x) => x.point === e.id),
   );
@@ -55,9 +54,7 @@ export function Dashboard({
     {
       icon: FileSignature,
       title: "Examinations",
-      detail: drafts.length
-        ? drafts.length + (drafts.length === 1 ? " private question" : " private questions")
-        : "Write a direct or cross with citations",
+      detail: "Open a direct or cross with its affidavit",
       dest: "Exams",
     },
     {
