@@ -1,3 +1,4 @@
+import { Printer, Layers, Trophy, Users, ChartNoAxesColumn } from "lucide-react";
 import { CitationReview } from "./review";
 import { useState, useEffect } from "react";
 import { api, type Page, type Mark } from "./api";
@@ -97,7 +98,7 @@ export function Tools(props: Props) {
       <div className="bar">
         <h2 className="onlyPrint">{view}</h2>
         <button className="noPrint" onClick={() => window.print()}>
-          Print
+          <Printer size={16} /> Print
         </button>
       </div>
       {error && <p role="alert">{error}</p>}
@@ -184,7 +185,10 @@ function Hub({ view, pages, links, entries, captain, plan, name, root, run }: Co
       <>
         {captain && (
           <details className="panel noPrint" key={s?.id} open={!!s}>
-            <summary>{s ? "Edit strategy" : "Add strategy"}</summary>
+            <summary>
+              <Layers size={17} />
+              {s ? "Edit strategy" : "Add strategy"}
+            </summary>
             <form
               className="pairedForm"
               onSubmit={(e) => {
@@ -336,7 +340,7 @@ function Hub({ view, pages, links, entries, captain, plan, name, root, run }: Co
                 content: { ...x.content, retained: keep ? mark : "" },
               });
             return (
-              <article key={x.id}>
+              <article className="strategyItem" key={x.id}>
                 <small>
                   {x.side} · {x.official ? "Official " : ""}
                   {x.kind} · {entries.find((a) => a.id === x.point)?.title}
@@ -401,7 +405,10 @@ function Hub({ view, pages, links, entries, captain, plan, name, root, run }: Co
     <>
       {staff && (
         <details className="panel noPrint" key={t?.id} open={!!t}>
-          <summary>{t ? "Edit tournament" : "Add tournament"}</summary>
+          <summary>
+            <Trophy size={17} />
+            {t ? "Edit tournament" : "Add tournament"}
+          </summary>
           <form
             className="pairedForm"
             onSubmit={(e) => {
@@ -457,7 +464,10 @@ function Hub({ view, pages, links, entries, captain, plan, name, root, run }: Co
       )}
       {captain && (
         <details className="panel noPrint" key={l?.id || "newLine"} open={!!l}>
-          <summary>{l ? "Edit lineup" : "Build lineup"}</summary>
+          <summary>
+            <Users size={17} />
+            {l ? "Edit lineup" : "Build lineup"}
+          </summary>
           <form
             onSubmit={(e) => {
               const f = form(e);
@@ -535,7 +545,10 @@ function Hub({ view, pages, links, entries, captain, plan, name, root, run }: Co
       )}
       {data.ballots.length > 0 && (
         <details className="panel">
-          <summary>Results by tournament</summary>
+          <summary>
+            <ChartNoAxesColumn size={17} />
+            Results by tournament
+          </summary>
           {data.tournaments.map((t) => {
             const rows = data.ballots.filter((b) =>
               data.lineups.some((l) => l.tournament === t.id && l.id === b.lineup),

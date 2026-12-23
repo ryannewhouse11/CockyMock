@@ -77,3 +77,11 @@ PDF import and highlights share row ordering. Check printed line numbers, repeat
 The hosted workspace uses frontend/src/pilot and its build:pilot script. The original prototype remains a visual reference. The home photo, schedule and assignments now use the signed-in workspace. Search current sections and jump to testimony through the magnifying glass or Ctrl/Command K. The account menu holds team switching and sign-out. In Case room, open Add material to import a PDF or enter numbered text. In Writing, use More filters for theory and side filters and expand each question’s preparation notes as needed.
 
 Use fictional browser fixtures at 320, 390, 820, 1024 and 1280 pixels. Recheck the witness and questions-only printouts whenever changing per-question controls. The next review covers team management.
+
+### December 23 · Case room and examinations
+
+Open Case room and use the packet tree or section selector. Captains add complaint elements and theories in their own tabs. Select testimony, choose a category and use Link to connect it to a point as Supports, Challenges or Context. Existing highlights have the same action under Link evidence. A link opens the point across witnesses. Its citation returns to the selected lines. Overview summarizes visible highlights by section and Compare counts evidence for the selected point. On phones, use Filters to narrow the list.
+
+In Exams → Writing, select a question and open Case analysis. Linked shows its current citation. Choose a relationship to see evidence across witnesses. Inserting a quote appends the text and attaches the citation. Existing citations require confirmation before replacement. Historical citations stay in the revision review flow.
+
+Verification uses the regular and hosted frontend builds, TypeScript and isolated fictional browser checks. Recheck reader links in both directions, sidebar filters, narrow screens and the three print layouts when editing this flow. Physical printer verification remains open.
