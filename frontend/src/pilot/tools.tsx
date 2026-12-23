@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { api, type Page, type Mark } from "./api";
-import { type Entry, cite, current } from "./board";
+import { type Entry, cite, current, path, compare } from "./board";
 import { type WorkProps, form, options } from "./planning";
 import { Writing } from "./writing";
 import { Training } from "./training";
@@ -17,6 +17,11 @@ export type SourceLink = {
   note: string;
   team: boolean;
   jump: () => void;
+  page: Page;
+  mark: Mark;
+  latest: boolean;
+  topics: { id: string; title: string; direction: string }[];
+  citation: string;
 };
 export type Context = Props & {
   links: SourceLink[];
@@ -29,18 +34,44 @@ export function Tools(props: Props) {
     [busy, set] = useState(false);
   const { view, pages, plan, base } = props;
   const links = pages.flatMap((p) =>
-    p.highlights.map((h) => ({
-      id: h.id,
-      team: h.visibility === "TEAM",
-      label:
-        (current(p, pages) ? "" : "Prior release · ") +
-        cite(p, h.start, h.end, props.format) +
-        " · " +
-        h.categories.join(", "),
-      quote: h.quote,
-      note: h.note,
-      jump: () => props.open(p, h),
-    })),
+    p.highlights
+      .filter((h) => h.visibility === "TEAM" || h.visibility === "PRIVATE")
+      .map((h) => ({
+        page: p,
+        mark: h,
+        latest: current(p, pages),
+        citation:
+          (current(p, pages) ? "" : "Prior release · ") +
+          p.source.title +
+          " · " +
+          p.source.release +
+          " · " +
+          cite(p, h.start, h.end, props.format),
+        topics: props.entries
+          .filter((e) => e.kind === "LINK" && e.mark === h.id)
+          .flatMap((e) => {
+            const point = props.entries.find((x) => x.id === e.point);
+            return point
+              ? [{ id: point.id, title: path(point, props.entries), direction: e.title }]
+              : [];
+          }),
+        id: h.id,
+        team: h.visibility === "TEAM",
+        label:
+          (current(p, pages)
+            ? ""
+            : "Prior release · " + (compare({ p, h }, pages)?.status || "Review") + " · ") +
+          p.source.title +
+          " · " +
+          p.source.release +
+          " · " +
+          cite(p, h.start, h.end, props.format) +
+          " · " +
+          h.categories.join(", "),
+        quote: h.quote,
+        note: h.note,
+        jump: () => props.open(p, h),
+      })),
   );
   const ctx = {
     ...props,
