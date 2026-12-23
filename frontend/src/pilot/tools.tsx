@@ -7,6 +7,8 @@ import { type WorkProps, form, options } from "./planning";
 import { Writing } from "./writing";
 import { Training } from "./training";
 type Props = WorkProps & {
+  oldDrafts: React.ReactNode;
+  refreshSources: () => Promise<void>;
   pages: Page[];
   entries: Entry[];
   open: (p: Page, h: Mark) => void;
@@ -48,7 +50,12 @@ export function Tools(props: Props) {
           " · " +
           p.source.release +
           " · " +
-          cite(p, h.start, h.end, props.format),
+          cite(
+            p,
+            h.start,
+            h.end,
+            view === "Writing" && props.format === "Pages" ? "Both" : props.format,
+          ),
         topics: props.entries
           .filter((e) => e.kind === "LINK" && e.mark === h.id)
           .flatMap((e) => {
@@ -95,7 +102,7 @@ export function Tools(props: Props) {
   };
   return (
     <section className="flow studio" aria-busy={busy}>
-      <div className="bar">
+      <div className="bar studioPrint">
         <h2 className="onlyPrint">{view}</h2>
         <button className="noPrint" onClick={() => window.print()}>
           <Printer size={16} /> Print

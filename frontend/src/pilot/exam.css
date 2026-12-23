@@ -1,0 +1,1155 @@
+.examContents {
+  display: contents;
+}
+@media screen {
+  .paperCopy,
+  .studio:has(.examShelf, .examWorkspace) > .studioPrint {
+    display: none;
+  }
+  body:has(.examWorkspace) {
+    background: #fff;
+  }
+  .desk:has(.examWorkspace) {
+    width: min(100%, 1600px);
+    margin: 0 auto;
+    max-width: none;
+  }
+  .desk .studio:has(.examWorkspace) {
+    display: block;
+    margin: 0;
+    max-width: none;
+  }
+  .desk .studio:has(.examContents) > .studioPrint {
+    position: static;
+    justify-content: flex-end;
+  }
+  .examShelf h1 {
+    margin-bottom: 20px;
+  }
+  .examSwitch,
+  .examLauncher {
+    padding: 20px;
+    border: 1px solid var(--edge);
+    border-radius: 14px;
+    background: white;
+  }
+  .examSwitch {
+    max-width: min(96vw, 720px);
+    width: 100%;
+  }
+  .examSwitch::backdrop {
+    background: #20101460;
+  }
+  .examSwitch > div:first-child,
+  .examLauncher {
+    display: flex;
+    gap: 14px;
+    align-items: end;
+    flex-wrap: wrap;
+  }
+  .examSwitch > div:first-child {
+    justify-content: space-between;
+    align-items: center;
+  }
+  .examSwitch .examLauncher {
+    border: 0;
+    padding: 20px 0 0;
+  }
+  .examLauncher label {
+    flex: 1 1 130px;
+    min-width: 0;
+  }
+  .examLauncher label:first-child {
+    flex: 2 1 230px;
+  }
+  .desk .examLauncher select {
+    width: 100%;
+    min-height: 46px;
+  }
+  .desk .examLauncher button {
+    border-radius: 9px;
+    min-height: 46px;
+  }
+  .examSettings {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .desk .examSettings > .panel:not([open]) {
+    border: none;
+    background: none;
+    padding: 0;
+    box-shadow: none;
+  }
+  .desk .examSettings > .panel:not([open]) summary {
+    padding-inline: 10px;
+    font-size: 14px;
+  }
+  .examSettings > .panel[open] {
+    width: 100%;
+  }
+  .examWorkspace {
+    --hair: #dedcda;
+    --wine: #78000c;
+    --gutter: clamp(20px, 2.45vw, 40px);
+    --face: Georgia, "Times New Roman", serif;
+    --size: clamp(16px, 1.32vw, 21px);
+    font-family: Inter, system-ui, sans-serif;
+    color: #191617;
+    background: white;
+    font-size: var(--size);
+    line-height: 1.45;
+  }
+  .examWorkspace * {
+    min-width: 0;
+  }
+  .desk .examWorkspace button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    box-shadow: none;
+    padding: 6px;
+    min-height: 36px;
+    font:
+      550 clamp(14px, 1.15vw, 18px)/1.35 Inter,
+      system-ui,
+      sans-serif;
+    letter-spacing: -0.02em;
+    color: var(--wine);
+  }
+  .desk .examWorkspace button:hover {
+    background: #f8efef;
+  }
+  .desk .examWorkspace button:focus-visible {
+    outline: 2px solid var(--wine);
+    outline-offset: 1px;
+  }
+  .desk .examWorkspace .solidExam,
+  .desk .examToggle button[aria-pressed="true"] {
+    color: #fff;
+    background: var(--wine);
+  }
+  .desk .examWorkspace button.solidExam {
+    padding: 10px 18px;
+    min-height: 44px;
+    border-radius: 9px;
+  }
+  .desk .examWorkspace .solidExam:hover {
+    background: #550009;
+  }
+  .examWorkspace .crossBar,
+  .directBar,
+  .crossHeading,
+  .sourceHead,
+  .addActions,
+  .pocketHeader,
+  .moveMenu,
+  .sourceTools,
+  .sourceTools label,
+  .editStatus {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .examWorkspace .crossBar {
+    margin-inline: var(--gutter);
+    height: clamp(80px, 7vw, 110px);
+    border-bottom: 1px solid var(--hair);
+    gap: clamp(12px, 1.65vw, 26px);
+  }
+  .desk .crossBar .allExams {
+    color: #221f21;
+    padding-left: 0;
+  }
+  .desk .examWorkspace .examName,
+  .desk .examWorkspace h1,
+  .desk .examWorkspace h2 {
+    color: #1b1517;
+    font: 700 clamp(27px, 2.9vw, 46px)/1.13 var(--face);
+    letter-spacing: -0.038em;
+    margin: 0;
+    text-align: left;
+  }
+  .desk .crossBar .examName {
+    max-width: 42%;
+    padding: 0;
+    gap: 16px;
+  }
+  .examToggle {
+    display: flex;
+    border: 1px solid #c9c6c5;
+    border-radius: 10px;
+    flex: none;
+  }
+  .desk .examToggle button {
+    flex: 1;
+    color: #261f21;
+    min-width: clamp(80px, 7.4vw, 118px);
+    min-height: 42px;
+    font-size: clamp(15px, 1.3vw, 20px);
+  }
+  .desk .examWorkspace button.examSide {
+    justify-content: space-between;
+    color: #211a1a;
+    font-weight: 500;
+    min-height: 43px;
+    gap: 24px;
+    border: 1px solid #d9d4d4;
+    padding-inline: 14px;
+  }
+  .editStatus {
+    margin-left: auto;
+    color: #474243;
+    gap: 7px;
+    font-size: clamp(13px, 1.05vw, 17px);
+    white-space: nowrap;
+  }
+  .desk .crossBar .toFull {
+    border-left: 1px solid var(--hair);
+    border-radius: 0;
+    padding-left: 24px;
+  }
+  .splitExam {
+    display: grid;
+    grid-template-columns: minmax(0, var(--split)) 0 minmax(0, 1fr);
+    height: calc(100dvh - 71px - clamp(80px, 7vw, 110px));
+    min-height: 480px;
+  }
+  .affPane,
+  .crossDraft {
+    padding: 0 var(--gutter);
+    overflow: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #e2dcdc transparent;
+  }
+  .affPane {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .affText {
+    overflow: auto;
+    min-height: 90px;
+    padding: 10px 0 120px;
+    scrollbar-width: thin;
+    scrollbar-color: #e2dcdc transparent;
+    overscroll-behavior: contain;
+  }
+  .divider {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: col-resize;
+    color: #888;
+    touch-action: none;
+    min-width: 12px;
+    margin-left: -6px;
+    background: linear-gradient(
+      to right,
+      transparent 5px,
+      #d3cfd0 5px,
+      #d3cfd0 6px,
+      transparent 6px
+    );
+  }
+  .divider svg {
+    flex: none;
+    background: white;
+    padding: 4px 0;
+    height: 30px;
+  }
+  .sourceHead,
+  .crossHeading {
+    min-height: clamp(70px, 6.6vw, 105px);
+    flex: none;
+    background: white;
+  }
+  .desk .examWorkspace h2 {
+    font-size: clamp(25px, 2.65vw, 42px);
+  }
+  .desk .sourceHead button {
+    color: #191719;
+  }
+  .sourceHead h2 {
+    margin-right: auto !important;
+  }
+  .sourceHead button + button {
+    border-radius: 0 !important;
+    border-left: 1px solid var(--hair) !important;
+    padding-left: 15px !important;
+  }
+  .crossHeading {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    gap: 20px;
+    border-bottom: 1px solid var(--hair);
+  }
+  .crossHeading span {
+    display: inline-flex;
+    gap: 7px;
+    align-items: center;
+    font-size: clamp(13px, 1.19vw, 19px);
+    color: var(--muted);
+  }
+  .crossHeading span[data-complete="true"] svg {
+    color: #176b33;
+  }
+  .affLine {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: start;
+    gap: clamp(12px, 1.6vw, 26px);
+    padding: 7px 0;
+    font: clamp(18px, 1.82vw, 29px)/1.65 var(--face);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .desk .affLine button {
+    font: normal 0.78em/2.05 var(--face);
+    color: #605958;
+    align-items: start;
+    user-select: none;
+    padding: 0;
+    min-width: 3.1ch;
+    min-height: 0;
+    justify-content: start;
+  }
+  .affLine button:before {
+    content: attr(data-line);
+  }
+  .affLine mark {
+    padding: 3px 0;
+    border-radius: 3px;
+    box-decoration-break: clone;
+    color: inherit;
+  }
+  .affLine mark.exact,
+  .affLine[data-found="true"] span {
+    background: #fff0bd;
+  }
+  .sourceTools {
+    flex-wrap: wrap;
+    width: fit-content;
+    max-width: 98%;
+    box-shadow: 0 3px 10px #25141414;
+    border: 1px solid #d5d0d0;
+    border-radius: 11px;
+    margin: 7px 0 14px 11%;
+    padding: 4px 8px;
+    gap: 3px;
+    user-select: none;
+  }
+  .desk .sourceTools button,
+  .desk .sourceTools select {
+    font-size: clamp(13px, 1.22vw, 19px);
+    font-weight: 600;
+    padding: 8px;
+  }
+  .desk .sourceTools select {
+    border: none;
+    width: auto;
+    min-height: 34px;
+  }
+  .sourceTools label {
+    gap: 2px;
+  }
+  .desk .sourceTools button:first-child {
+    color: var(--ink);
+  }
+  .affSearch {
+    display: flex;
+    gap: 4px;
+  }
+  .affSearch input {
+    flex: 1;
+  }
+  .affPicker {
+    overflow: auto;
+    max-height: 32%;
+    display: grid;
+    gap: 6px;
+    padding: 6px;
+  }
+  .desk .affPicker button {
+    text-align: left;
+    justify-content: start;
+    font-size: 14px;
+  }
+  .sourceCaption {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    padding: 3px 0;
+  }
+  .pocket {
+    border-bottom: 1px solid var(--hair);
+  }
+  .pocketHeader {
+    position: relative;
+    gap: 4px;
+    min-height: clamp(48px, 3.6vw, 58px);
+  }
+  .desk .examWorkspace .pocketName {
+    flex: 1;
+    justify-content: flex-start;
+    text-align: left;
+    font: 700 clamp(20px, 2vw, 32px)/1.2 var(--face);
+    letter-spacing: -0.025em;
+    color: #1b1517;
+    padding: 9px 0;
+  }
+  .pocketName small {
+    font:
+      450 clamp(13px, 1.1vw, 18px) Inter,
+      sans-serif;
+    letter-spacing: 0;
+    white-space: nowrap;
+    margin-left: auto;
+    color: #444;
+  }
+  .desk .examWorkspace .grip,
+  .desk .examWorkspace .rename,
+  .desk .examWorkspace .editQuestion {
+    color: #463f41;
+    min-width: 22px;
+    padding: 2px;
+    cursor: grab;
+  }
+  .desk .examWorkspace .rename,
+  .desk .examWorkspace .editQuestion {
+    cursor: pointer;
+  }
+  .isCross .grip {
+    position: absolute;
+    left: -23px;
+  }
+  .pocketHeader:not(:hover, :focus-within) .rename,
+  .isCross .pocketHeader:not(:hover, :focus-within) .grip,
+  .isCross .examRow:not(:hover, :focus-within) .grip,
+  .examRow:not(:hover, :focus-within, [data-active="true"]) .editQuestion {
+    opacity: 0;
+  }
+  .moveMenu {
+    justify-content: flex-end;
+    gap: 4px;
+  }
+  .desk .moveMenu button {
+    font-size: 14px;
+  }
+  .examRow {
+    position: relative;
+    display: grid;
+    align-items: start;
+    grid-template-columns: 2em 1fr 30px;
+    gap: 0 8px;
+    padding: 4px 0 6px;
+  }
+  .qIndex {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-weight: 680;
+    line-height: 1.4;
+    padding-top: 5px;
+    justify-content: end;
+  }
+  .desk .examWorkspace textarea {
+    display: block;
+    font:
+      650 var(--size)/1.4 Inter,
+      system-ui,
+      sans-serif;
+    letter-spacing: -0.023em;
+    field-sizing: content;
+    resize: none;
+    min-height: 0;
+    height: auto;
+    overflow: hidden;
+    color: #171516;
+    box-shadow: none;
+    width: 100%;
+    background: transparent;
+    border: 1px solid transparent;
+    padding: 4px 7px;
+    border-radius: 6px;
+  }
+  .desk .examWorkspace textarea:focus {
+    outline: none;
+    border-color: var(--wine);
+    background: white;
+  }
+  .desk .examWorkspace textarea::placeholder {
+    color: #82797b;
+    font-weight: 400;
+  }
+  .isCross .answerLine {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+    grid-column: 2;
+  }
+  .desk .isCross textarea.answer {
+    font: italic 1.05em/1.35 var(--face);
+    letter-spacing: 0;
+    width: auto;
+    min-width: 3ch;
+    max-width: 100%;
+    padding-block: 2px;
+  }
+  .examRow .editQuestion {
+    grid-column: 3;
+    grid-row: 1;
+    align-self: center;
+  }
+  .desk .answerLine button {
+    font-size: 0.9em;
+    padding: 3px 4px;
+    min-height: 30px;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    gap: 4px;
+  }
+  .desk .answerLine .examCitation[data-highlight="true"] {
+    background: #fff0bd;
+  }
+  .desk .answerLine .addCitation {
+    color: #785b5f;
+    font-size: 14px;
+    text-decoration: none;
+  }
+  .examRow[data-active="true"]:before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 7px;
+    bottom: 7px;
+    width: 3px;
+    border-radius: 3px;
+    background: var(--wine);
+  }
+  .addActions {
+    padding: 20px 0;
+    gap: 24px;
+  }
+  /* Direct examination */
+  .isDirect {
+    display: grid;
+    grid-template-columns: clamp(245px, 22.4%, 356px) minmax(0, 1fr);
+    min-height: calc(100dvh - 71px);
+  }
+  .directRail {
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid var(--hair);
+    padding: 26px clamp(12px, 1.6vw, 26px);
+    gap: 10px;
+    background: #fcfaf9;
+  }
+  .directRail .allExams,
+  .directRail > button:last-of-type {
+    align-self: start;
+  }
+  .desk .directRail .examName {
+    font:
+      600 var(--size) Inter,
+      sans-serif;
+    justify-content: space-between;
+    gap: 8px;
+    border: 1px solid #d5d1d0;
+    padding: 11px 13px;
+  }
+  .desk .directRail button.examSide {
+    border: 0;
+    align-self: start;
+    padding: 0 8px;
+    min-height: 26px;
+    font-size: 15px;
+  }
+  .directRail .examToggle {
+    margin: 3px 0 12px;
+  }
+  .desk .directRail h2 {
+    border-top: 1px solid var(--hair);
+    padding: 20px 0 8px;
+    font-size: clamp(22px, 1.7vw, 28px);
+  }
+  .directRail .pocket {
+    border: none;
+    border-radius: 9px;
+  }
+  .directRail .pocket[data-current="true"] {
+    background: #f6eaeb;
+  }
+  .directRail .pocketHeader {
+    min-height: 50px;
+    padding-inline: 4px;
+  }
+  .desk .directRail .pocketName {
+    font:
+      500 clamp(14px, 1.18vw, 19px)/1.25 Inter,
+      sans-serif;
+    gap: 12px;
+  }
+  .desk .directRail .pocket[data-current="true"] .pocketName {
+    color: var(--wine);
+    font-weight: 650;
+  }
+  .directRail .pocketName small {
+    font-size: 0.9em;
+    color: inherit;
+  }
+  .estimate {
+    margin-top: auto;
+    padding-top: 16px;
+    border-top: 1px solid var(--hair);
+    font-size: 16px;
+  }
+  .directBar {
+    padding: clamp(24px, 2.2vw, 36px) 2.4%;
+    gap: 20px;
+  }
+  .desk .directBar h1 {
+    margin-right: auto;
+    font-size: clamp(31px, 3vw, 48px);
+  }
+  .directBar button:not(.solidExam) {
+    color: #221b1d !important;
+  }
+  .columnTitles,
+  .isDirect .examRow {
+    display: grid;
+    grid-template-columns: 9% 40% minmax(0, 1fr) 32px;
+    gap: 0 12px;
+    border-block: 1px solid var(--hair);
+    align-items: start;
+  }
+  .columnTitles {
+    padding: 17px 0;
+    text-transform: uppercase;
+    font:
+      650 14px/1.4 Inter,
+      sans-serif;
+    letter-spacing: 0.07em;
+    color: #4c4747;
+  }
+  .columnTitles span:first-child {
+    grid-column: 2;
+    padding-left: 7px;
+  }
+  .columnTitles span:last-child {
+    padding-left: 36px;
+  }
+  .isDirect .examRow {
+    padding: 20px 0;
+    border-top: none;
+  }
+  .isDirect .examRow[data-active="true"] {
+    background: #fcf7f7;
+  }
+  .isDirect .qIndex {
+    justify-content: space-evenly;
+    padding-top: 0;
+  }
+  .isDirect .examRow .editQuestion {
+    grid-column: 4;
+  }
+  .isDirect .answerLine {
+    border-left: 1px solid var(--hair);
+    padding-left: 28px;
+  }
+  .desk .isDirect textarea.answer {
+    font-weight: 400;
+  }
+  .desk .isDirect .answerLine button {
+    margin-left: 4px;
+  }
+  .desk .directDraft > .toFull {
+    float: right;
+    margin: 18px 2.4%;
+  }
+  .inlineSource {
+    margin: 16px 2% 14px 10%;
+    border: 1px solid var(--hair);
+    border-radius: 14px;
+    padding: 0 16px;
+    background: #fff;
+  }
+  .inlineSource .affText {
+    max-height: 280px;
+    padding: 10px 2px;
+  }
+  .inlineSource .affLine {
+    font-size: 18px;
+    padding: 2px 0;
+  }
+  .inlineSource .sourceHead {
+    min-height: 52px;
+    border-bottom: 1px solid var(--hair);
+  }
+  .desk .inlineSource h2 {
+    font:
+      650 17px Inter,
+      sans-serif;
+  }
+  .quotePreview {
+    padding: 12px 12px 24px;
+    overflow-wrap: anywhere;
+  }
+  .quotePreview > div {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    margin: 9px 4px 0;
+  }
+  .quotePreview span {
+    flex: 1 1 210px;
+    white-space: pre-wrap;
+  }
+  .quotePreview mark {
+    background: #ffefac;
+    padding: 2px 4px;
+    border-radius: 5px;
+    box-decoration-break: clone;
+  }
+  .desk .quotePreview .quoteSource {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    text-align: left;
+  }
+  .desk .quotePreview > div button {
+    border: 1px solid var(--wine);
+    padding: 10px 14px;
+  }
+  .inlineSource .sourceHead {
+    background: #fcfaf9;
+    padding: 0 16px;
+    margin: 0 -16px;
+    border-radius: 14px 14px 0 0;
+  }
+  .isDirect .examRow[data-active="true"] textarea:placeholder-shown {
+    background: white;
+    border-color: var(--hair);
+  }
+  .desk .examWorkspace textarea:focus {
+    border-color: var(--wine);
+  }
+  .examWarning {
+    background: #fff1ca !important;
+  }
+}
+@media screen and (min-width: 1051px) {
+  body:has(.examWorkspace) .mast {
+    padding-inline: max(2.1vw, calc((100% - 1530px)/2));
+  }
+  body:has(.examWorkspace) .identity :is(.person, svg) {
+    display: none;
+  }
+  body:has(.examWorkspace) .mast nav .glyph {
+    display: inline;
+  }
+  body:has(.examWorkspace) .mast nav button {
+    font-size: clamp(13px, 1.02vw, 16px);
+    padding-inline: clamp(8px, 1vw, 16px);
+  }
+  body:has(.examWorkspace) .brand-lockup {
+    font-size: clamp(23px, 2vw, 31px);
+  }
+  .desk .crossBar .examSide {
+    min-width: clamp(120px, 11.5vw, 183px);
+  }
+  .crossBar .examToggle {
+    margin-inline: 1vw;
+    position: relative;
+  }
+  .crossBar .examToggle:before,
+  .crossBar .examToggle:after {
+    content: "";
+    position: absolute;
+    height: 75%;
+    top: 12%;
+    width: 1px;
+    left: -1.9vw;
+    background: #bbb;
+  }
+  .crossBar .examToggle:after {
+    left: auto;
+    right: -1.9vw;
+  }
+  .crossDraft {
+    padding-left: 3.2vw;
+  }
+  .isCross {
+    --size: clamp(17px, 1.53vw, 24px);
+  }
+  .isCross .examRow {
+    grid-template-columns: 2.5em 1fr 30px;
+  }
+  .desk .isCross textarea {
+    font-weight: 740;
+    line-height: 1.25;
+    padding-block: 2px;
+  }
+  .isCross .qIndex {
+    padding-top: 0;
+  }
+  .desk .isCross .answerLine button {
+    font-size: 0.94em;
+  }
+  .isCross .sourceHead,
+  .isCross .crossHeading {
+    min-height: clamp(78px, 7.2vw, 114px);
+  }
+  .desk .crossDraft .pocketName svg,
+  .desk .isCross .sourceHead svg,
+  .desk .crossHeading svg,
+  .desk .crossBar .allExams svg,
+  .desk .editQuestion svg {
+    width: 26px;
+    height: 26px;
+  }
+  .desk .sourceTools button:last-child {
+    border-left: 1px solid var(--hair);
+    border-radius: 0;
+  }
+  .desk .isCross .solidExam {
+    padding: 13px 26px;
+    font-size: clamp(16px, 1.25vw, 20px);
+  }
+  .isDirect .examRow:not(:hover, :focus-within, [data-active="true"]) .addCitation {
+    position: absolute;
+    opacity: 0;
+  }
+  .isDirect .examRow:focus-within .addCitation {
+    display: inline-flex;
+  }
+  .desk .directRail .pocketName {
+    font-size: clamp(15px, 1.24vw, 20px);
+  }
+  .desk .directRail .grip svg,
+  .desk .directBar svg,
+  .desk .directRail .examName svg {
+    width: 22px;
+    height: 22px;
+  }
+  .directBar .editStatus {
+    padding-right: 23px;
+    border-right: 1px solid #ccc;
+  }
+  .directDraft {
+    padding-left: 1.2%;
+    padding-right: 1.2%;
+  }
+  .directBar {
+    padding-inline: 1%;
+  }
+  .inlineSource .sourceHead {
+    min-height: 60px;
+  }
+  .desk .inlineSource h2 {
+    font-size: 20px;
+  }
+}
+@media screen and (max-width: 1050px) {
+  .examWorkspace .crossBar,
+  .directBar {
+    flex-wrap: wrap;
+    height: auto;
+    padding-block: 14px;
+    gap: 9px;
+  }
+  .desk .crossBar .examName {
+    font-size: 24px;
+  }
+  .desk .crossBar .toFull {
+    padding-left: 6px;
+  }
+  .desk .examWorkspace button.examSide {
+    padding-inline: 8px;
+    gap: 4px;
+  }
+  .crossHeading {
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    padding: 10px 0;
+  }
+  .desk .examToggle button {
+    min-width: 64px;
+  }
+  .isDirect .examRow {
+    grid-template-columns: 60px 42% minmax(0, 1fr) 24px;
+    gap: 0 4px;
+  }
+  .columnTitles {
+    grid-template-columns: 60px 42% auto;
+    gap: 4px;
+  }
+  .desk .directBar h1 {
+    width: 100%;
+  }
+  .directBar .editStatus {
+    margin-left: 0;
+  }
+  .affPane,
+  .crossDraft {
+    padding-inline: 22px;
+  }
+  .desk .answerLine button {
+    font-size: 14px;
+  }
+}
+@media screen and (max-width: 760px) {
+  .desk .examWorkspace button {
+    min-height: 42px;
+  }
+  .examWorkspace .crossBar {
+    margin: 0;
+    padding: 9px 12px;
+    justify-content: space-between;
+    gap: 4px 8px;
+  }
+  .desk .crossBar .examName {
+    max-width: calc(100% - 112px);
+    flex: 1 1 auto;
+    justify-content: flex-start;
+    font-size: 21px;
+    gap: 5px;
+  }
+  .crossBar .editStatus {
+    order: 1;
+    margin: 0;
+    font-size: 12px;
+    gap: 4px;
+  }
+  .crossBar .examToggle {
+    order: 2;
+  }
+  .desk .examToggle button {
+    font-size: 14px;
+    min-width: 52px;
+  }
+  .desk .crossBar button.examSide {
+    order: 3;
+    font-size: 13px;
+  }
+  .desk .crossBar .toFull {
+    order: 4;
+    border: 0;
+    padding: 2px;
+    font-size: 12px;
+    gap: 3px;
+  }
+  .splitExam {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    min-height: 0;
+  }
+  .divider {
+    display: none;
+  }
+  .affPane {
+    height: 36dvh;
+    min-height: 245px;
+    resize: vertical;
+    border-bottom: 1px solid var(--hair);
+    padding: 0 14px;
+  }
+  .affText {
+    padding: 6px 0 30px;
+  }
+  .affLine,
+  .inlineSource .affLine {
+    font-size: 16px;
+    gap: 10px;
+    padding: 3px 0;
+  }
+  .sourceHead {
+    min-height: 46px;
+    border-bottom: 1px solid var(--hair);
+  }
+  .desk .examWorkspace h2 {
+    font-size: 22px;
+  }
+  .crossHeading {
+    position: static;
+    min-height: 54px;
+  }
+  .crossDraft {
+    padding: 0 14px 20px 22px;
+  }
+  .sourceTools {
+    margin: 5px 0;
+    padding: 0;
+    gap: 0;
+  }
+  .desk .sourceTools button,
+  .desk .sourceTools select {
+    font-size: 13px;
+  }
+  .desk .examWorkspace .pocketName {
+    font-size: 19px;
+  }
+  .isCross .grip,
+  .pocketHeader .rename,
+  .editQuestion {
+    opacity: 1 !important;
+  }
+  .isDirect {
+    display: block;
+  }
+  .directRail {
+    padding: 10px 14px;
+    display: flex;
+    flex-flow: row wrap;
+    align-items: center;
+    border: 0;
+    border-bottom: 1px solid var(--hair);
+    gap: 4px;
+  }
+  .directRail .allExams {
+    width: 100%;
+    justify-content: flex-start !important;
+  }
+  .directRail .examName {
+    flex: 1;
+  }
+  .directRail .examToggle {
+    margin: 0;
+  }
+  .desk .directRail h2 {
+    width: 100%;
+    padding: 10px 0 2px;
+    border-top: 0;
+  }
+  .directRail .pocket {
+    min-width: min(100%, 150px);
+    max-width: 100%;
+  }
+  .desk .directRail .pocketName {
+    font-size: 14px;
+  }
+  .directRail .estimate {
+    border: 0;
+    padding: 0;
+    margin: auto 4px auto auto;
+    font-size: 13px;
+  }
+  .directBar {
+    padding: 14px;
+    gap: 5px;
+  }
+  .desk .directBar h1 {
+    font-size: 27px;
+  }
+  .desk .directBar button {
+    font-size: 13px;
+  }
+  .desk .directBar .solidExam {
+    padding: 7px 9px;
+  }
+  .columnTitles {
+    display: none;
+  }
+  .isDirect .examRow {
+    grid-template-columns: 48px minmax(0, 1fr) 30px;
+    padding: 12px 5px;
+  }
+  .isDirect .answerLine {
+    grid-column: 2;
+    padding: 0;
+    border: 0;
+  }
+  .isDirect .examRow .editQuestion {
+    grid-column: 3;
+  }
+  .inlineSource {
+    margin: 8px;
+    padding: 0 9px;
+  }
+  .desk .examWorkspace .inlineSource h2 {
+    font-size: 16px;
+  }
+  .inlineSource .sourceHead {
+    gap: 2px;
+    margin: 0 -9px;
+    padding: 0 8px;
+  }
+  .desk .examLauncher {
+    padding: 14px;
+    gap: 10px;
+  }
+  .examLauncher label {
+    flex-basis: 110px;
+  }
+  .examLauncher label:first-child {
+    flex-basis: 100%;
+  }
+}
+@media screen and (max-width: 380px) {
+  .crossBar .toFull svg,
+  .directBar .editStatus svg {
+    display: none;
+  }
+  .desk .crossBar button.examSide {
+    border: 0;
+    padding: 2px;
+  }
+  .desk .examToggle button {
+    min-width: 48px;
+    padding: 4px;
+  }
+  .examWorkspace .crossBar {
+    gap: 5px;
+  }
+  .desk .directBar button {
+    padding: 4px;
+    gap: 3px;
+  }
+}
+
+@media print {
+  .studio article .sourceJump {
+    display: block !important;
+    white-space: normal;
+  }
+  .studio article .sourceJump svg {
+    display: none;
+  }
+  body:has(.scriptTitle),
+  body:has(.scriptTitle) #root,
+  body:has(.scriptTitle) main {
+    min-height: 0;
+    height: auto;
+    page: examination;
+    margin: 0;
+    padding: 0;
+  }
+}
+
+@media print {
+  .studio:has(.scriptTitle) section.flow {
+    break-inside: auto;
+  }
+  .studio:has(.scriptTitle) article {
+    padding: 6pt 0;
+  }
+  .studio:has(.scriptTitle) article h4 {
+    margin: 4pt 0;
+  }
+  .studio:has(.scriptTitle) article h4:empty,
+  .studio:has(.scriptTitle) article p:empty {
+    display: none !important;
+  }
+  .studio:has(.scriptTitle) .scriptTitle {
+    break-after: avoid;
+  }
+}
