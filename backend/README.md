@@ -42,3 +42,21 @@ Temporary members disappear on restart. Their email must use sc.edu or a subdoma
 ## Verification
 
 Run `./mvnw clean verify` with Docker available. Tests use MockMvc and a disposable Testcontainers PostgreSQL instance. TEST_JDBC_URL is an optional override for an isolated PostgreSQL test database with username postgres and password test. Tests migrate and seed it. Never point that override at shared or personal data.
+
+## Hosted API
+
+The [Render Blueprint](../render.yaml) builds this Docker image, runs the hosted profile and tracks main after CI. Only the health checks and root status are public. The React prototype, roster demo and seed data are excluded from deployment. The free instance is for initial verification. Check latency and memory under load before the team launch.
+
+Set secrets in the hosting dashboard only. Never use a frontend variable or commit an environment file. The hosted configuration needs all of the following.
+
+| Setting | Source |
+|---|---|
+| NEON_HOST | Direct Neon hostname only, without port, credentials or query string. The driver verifies the certificate and hostname using Java's trust store. |
+| NEON_DATABASE, NEON_USER, NEON_PASSWORD | Database name (default neondb), login role and its password. Flyway needs permission to create and migrate the cockymock schema. |
+| R2_ACCOUNT_ID, R2_BUCKET | Cloudflare account ID and environment-specific private bucket. |
+| R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY | R2 object read/write credentials limited to that one bucket. |
+| RESEND_API_KEY | Sending-only key scoped to mail.cockymock.newhouseportfolio.com. |
+
+Keep the cockymock-dev Neon project and cockymock-dev bucket for fictional development data. Use a separate production database with cockymock-prod. Never set TEST_JDBC_URL to either hosted database. Configure the CNAME for cockymock in Spaceship using the hostname Render assigns. Leave existing mail and unrelated records intact.
+
+After deployment, verify HTTPS and /api/v1/health, then confirm /api/members returns 403. This checks database connectivity and the public surface only. File downloads and email delivery are internal clients awaiting authorized callers. Test them separately with fictional data and a designated recipient before admitting users. No mail is sent at startup.

@@ -1,0 +1,36 @@
+# API only. The browser-storage prototype is not a deployable sign-in page.
+services:
+  - type: web
+    name: cockymock-api
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    region: virginia
+    plan: free
+    branch: main
+    autoDeployTrigger: checksPass
+    healthCheckPath: /api/v1/health
+    domains:
+      - cockymock.newhouseportfolio.com
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: hosted
+      - key: NEON_HOST
+        sync: false
+      - key: NEON_DATABASE
+        value: neondb
+      - key: NEON_USER
+        sync: false
+      - key: NEON_PASSWORD
+        sync: false
+      - key: R2_ACCOUNT_ID
+        sync: false
+      - key: R2_BUCKET
+        value: cockymock-prod
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
