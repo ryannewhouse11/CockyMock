@@ -1,0 +1,749 @@
+@media screen {
+  body:has(.examShelf) {
+    background: white;
+  }
+  body:has(.shelfDialog[open]) {
+    overflow: hidden;
+  }
+  .desk:has(.examShelf) {
+    width: min(90%, 1430px);
+    margin: clamp(26px, 2vw, 36px) auto 50px;
+  }
+  .desk .studio:has(.examShelf) {
+    margin: 0;
+    max-width: none;
+  }
+  .examShelf {
+    --rule: #d8d4d2;
+    --garnet: #79000b;
+    --shelfTitle: Georgia, "Times New Roman", serif;
+    color: #201b1c;
+  }
+  .examShelf :is(button, summary) {
+    min-height: 44px;
+  }
+  .examShelf button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    color: inherit;
+    border: 0;
+    background: transparent;
+    padding: 7px 9px;
+    font-size: clamp(15px, 1.22vw, 19px);
+    font-weight: 550;
+    letter-spacing: -0.02em;
+    border-radius: 8px;
+  }
+  .examShelf button:focus-visible,
+  .examShelf summary:focus-visible {
+    outline: 2px solid var(--garnet);
+    outline-offset: 2px;
+  }
+  .examShelf button:hover {
+    background: #fbf1f2;
+    color: var(--garnet);
+  }
+  .examShelf button.primary,
+  .examShelf .scopeButtons button[aria-pressed="true"] {
+    background: var(--garnet);
+    color: white;
+  }
+  .examShelf button.primary {
+    padding: 11px 20px;
+    font-weight: 650;
+    box-shadow: none;
+  }
+  .examShelf button.primary:hover {
+    background: #57000c;
+  }
+  .shelfHeading,
+  .shelfToolbar,
+  .shelfSides,
+  .columnTitle,
+  .witnessChoice,
+  .modalFooter,
+  .modalHeading,
+  .budgetLine {
+    display: flex;
+    align-items: center;
+    gap: clamp(14px, 1.65vw, 27px);
+  }
+  .desk .shelfHeading h1,
+  .desk .columnTitle h2 {
+    margin: 0 auto 0 0;
+    font: 700 clamp(38px, 3.6vw, 56px)/1.16 var(--shelfTitle);
+    letter-spacing: -0.045em;
+  }
+  .shelfToolbar {
+    margin-top: clamp(21px, 1.8vw, 30px);
+    border-bottom: 1px solid var(--rule);
+  }
+  .shelfSides {
+    margin-right: auto;
+    gap: 10px;
+  }
+  .desk .shelfSides button {
+    position: relative;
+    font: 700 clamp(21px, 1.9vw, 30px)/1.2 var(--shelfTitle);
+    padding: 10px 13px 15px;
+    border-radius: 0;
+  }
+  .shelfSides button[aria-pressed="true"] {
+    color: var(--garnet);
+  }
+  .shelfSides button[aria-pressed="true"]::after {
+    content: "";
+    background: var(--garnet);
+    height: 5px;
+    position: absolute;
+    bottom: -1px;
+    left: 0;
+    right: 0;
+    border-radius: 4px;
+  }
+  .desk .shelfSides .otherTab {
+    font:
+      500 clamp(14px, 1.17vw, 19px)/1.3 Inter,
+      system-ui,
+      sans-serif;
+    margin-left: 18px;
+    align-self: stretch;
+  }
+  .shelfSides .otherTab::before {
+    content: "";
+    height: 44%;
+    width: 1px;
+    background: #bcb7b6;
+    position: absolute;
+    left: -12px;
+  }
+  .desk .shelfSearch {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: min(26vw, 415px);
+    padding: 0 13px;
+    border: 1px solid #c7c1c1;
+    border-radius: 9px;
+    margin: 0 0 9px;
+    color: #403839;
+  }
+  .desk .shelfSearch:focus-within {
+    outline: 2px solid var(--garnet);
+  }
+  .desk .shelfSearch input[type="search"] {
+    width: 100%;
+    border: none;
+    background: none;
+    outline: none;
+    box-shadow: none;
+    border-radius: 0;
+    min-height: 42px;
+    padding: 3px 0;
+    font-size: clamp(16px, 1.2vw, 19px);
+  }
+  .shelfSearch svg {
+    flex: none;
+  }
+  .scopeButtons {
+    display: flex;
+    border: 1px solid #cfc9c8;
+    border-radius: 9px;
+    background: white;
+  }
+  .shelfToolbar > .scopeButtons {
+    margin-bottom: 9px;
+    width: clamp(165px, 13vw, 210px);
+  }
+  .scopeButtons button {
+    flex: 1;
+    min-width: 0;
+    min-height: 42px;
+  }
+  .shelfColumns {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5.4vw;
+    margin-top: clamp(34px, 3.5vw, 56px);
+  }
+  .columnTitle {
+    padding: 0 0 clamp(14px, 1.4vw, 22px);
+    border-bottom: 2px solid var(--rule);
+  }
+  .desk .columnTitle h2 {
+    font-size: clamp(36px, 3.45vw, 54px);
+  }
+  .columnTitle button,
+  .witnessChoice button {
+    color: var(--garnet);
+    font-size: clamp(17px, 1.52vw, 24px);
+    font-weight: 600;
+    padding-right: 3px;
+  }
+  .examShelf .shelfEntry {
+    width: 100%;
+    justify-content: space-between;
+    padding: clamp(19px, 1.75vw, 28px) 7px;
+    text-align: left;
+    border-bottom: 1px solid var(--rule);
+    border-radius: 0;
+    letter-spacing: 0;
+  }
+  .shelfEntry > span {
+    min-width: 0;
+  }
+  .shelfEntry strong,
+  .witnessChoice strong {
+    font: 700 clamp(24px, 2.2vw, 35px)/1.2 var(--shelfTitle);
+    letter-spacing: -0.025em;
+    overflow-wrap: anywhere;
+  }
+  .shelfEntry > svg {
+    color: var(--garnet);
+    transition: transform 0.15s;
+  }
+  .shelfEntry:hover > svg {
+    transform: translateX(4px);
+  }
+  .shelfEntry .shelfMeta {
+    display: block;
+    margin-top: 6px;
+    color: #443f3f;
+    font-size: clamp(16px, 1.45vw, 23px);
+    font-weight: 400;
+    line-height: 1.35;
+    letter-spacing: -0.018em;
+    overflow-wrap: anywhere;
+  }
+  .shelfCheck {
+    color: #176b36;
+    margin-left: 7px;
+  }
+  .shelfEmpty {
+    font-size: 17px;
+    color: var(--muted);
+    margin: 0;
+    padding: 26px 6px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .examShelf > details,
+  .otherList > details {
+    border-top: 1px solid #c7c0bf;
+    margin-top: clamp(32px, 4vw, 66px);
+    padding: 12px 0;
+  }
+  .desk .examShelf > details > summary,
+  .desk .otherList > details > summary {
+    justify-content: flex-start;
+    gap: 18px;
+    font-size: clamp(18px, 1.48vw, 24px);
+    font-weight: 500;
+  }
+  .desk .examShelf > details > summary::after,
+  .desk .otherList > details > summary::after {
+    order: -1;
+    width: 10px;
+    height: 10px;
+    border-width: 0 2px 2px 0;
+    transform: rotate(-45deg);
+    margin: 0 0 0 6px;
+  }
+  .desk .examShelf > details[open] > summary::after,
+  .desk .otherList > details[open] > summary::after {
+    transform: rotate(45deg);
+  }
+  .witnessChoice {
+    padding: 10px 6px;
+    border-top: 1px solid var(--rule);
+  }
+  .witnessChoice strong {
+    font-size: 22px;
+    min-width: 0;
+  }
+  .witnessChoice button:first-of-type {
+    margin-left: auto;
+  }
+  .witnessChoice button {
+    font-size: 17px;
+  }
+  .otherList {
+    margin-top: 18px;
+  }
+  .otherList .shelfEntry strong {
+    font-size: clamp(22px, 1.9vw, 30px);
+  }
+  .otherList .shelfEntry .shelfMeta {
+    font-size: 17px;
+  }
+
+  /* Creation and timing dialogs */
+  .shelfDialog {
+    color: #261e20;
+    background: white;
+    width: min(600px, 94vw);
+    max-width: 94vw;
+    max-height: 92dvh;
+    overflow: auto;
+    overscroll-behavior: contain;
+    border: 1px solid #e8e0de;
+    border-radius: 19px;
+    padding: 0;
+    margin: auto;
+    box-shadow: 0 20px 90px #1d070e35;
+    --inset: 30px;
+  }
+  .shelfDialog::backdrop {
+    background: #211a1d61;
+    backdrop-filter: blur(3px);
+  }
+  .modalHeading {
+    padding: 23px var(--inset);
+    gap: 14px;
+    border-bottom: 1px solid #e6e0df;
+  }
+  .modalHeading > span {
+    display: grid;
+    place-items: center;
+    background: #f8eaeb;
+    color: var(--garnet);
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    flex: none;
+  }
+  .desk .modalHeading h2 {
+    margin: 0 auto 0 0;
+    font: 700 32px/1.18 var(--shelfTitle);
+    letter-spacing: -0.036em;
+  }
+  .shelfDialog .modalHeading button {
+    height: 44px;
+    width: 44px;
+    margin-right: -8px;
+  }
+  .desk .shelfDialog form,
+  .desk .shelfDialog fieldset {
+    display: grid;
+    gap: 20px;
+    min-width: 0;
+    border: none;
+    background: none;
+    box-shadow: none;
+    margin: 0;
+    padding: 0;
+  }
+  .desk .shelfDialog fieldset {
+    padding: 24px var(--inset) 4px;
+  }
+  .fieldPair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+  .fieldPair > :only-child {
+    grid-column: 1/-1;
+  }
+  .desk .shelfDialog label,
+  .shelfField {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    font:
+      600 15px/1.4 Inter,
+      system-ui,
+      sans-serif;
+    color: #352f30;
+    min-width: 0;
+    margin: 0;
+  }
+  .desk .shelfDialog :is(select, input:not([type="checkbox"])) {
+    font:
+      400 16px/1.4 Inter,
+      system-ui,
+      sans-serif;
+    width: 100%;
+    border: 1px solid #cfc9c9;
+    border-radius: 9px;
+    min-height: 46px;
+    padding: 10px 12px;
+    text-overflow: ellipsis;
+  }
+  .desk .shelfDialog input:focus,
+  .desk .shelfDialog select:focus {
+    border-color: var(--garnet);
+    outline: 3px solid #79000b14;
+  }
+  .shelfDialog button {
+    font-size: 16px;
+  }
+  .desk .shelfDialog .checkLine {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    font-weight: 450;
+    font-size: 15px;
+    min-height: 32px;
+    cursor: pointer;
+  }
+  .checkLine input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--garnet);
+    margin: 0;
+  }
+  .shelfDialog .scopeButtons button {
+    min-height: 44px;
+    font-size: 15px;
+    gap: 6px;
+  }
+  .shelfDialog .scopeButtons button[aria-pressed="true"] {
+    background: #f9eded;
+    box-shadow: 0 0 0 1px var(--garnet);
+    color: var(--garnet);
+    font-weight: 650;
+  }
+  .modalFooter {
+    border-top: 1px solid #e8e1df;
+    padding: 18px var(--inset);
+    justify-content: flex-end;
+    gap: 15px;
+    background: #fcfbfa;
+  }
+  .shelfDialog [role="alert"] {
+    color: var(--garnet);
+    margin: 0 var(--inset);
+  }
+  .existingExam {
+    display: grid;
+    gap: 4px;
+    background: #fbf6f4;
+    padding: 11px 15px;
+    border-radius: 9px;
+    font-size: 14px;
+  }
+  .existingExam button {
+    justify-content: start;
+    text-align: left;
+    color: var(--garnet);
+    padding: 0;
+    overflow-wrap: anywhere;
+  }
+  .budgetLine {
+    justify-content: space-between;
+    font-size: 15px;
+  }
+
+  @media (max-width: 1050px) {
+    .desk:has(.examShelf) {
+      width: 94%;
+    }
+    .shelfSides {
+      gap: 0;
+    }
+    .desk .shelfSides button {
+      padding-inline: 7px;
+    }
+    .shelfColumns {
+      gap: 4vw;
+    }
+    .shelfToolbar {
+      gap: 12px;
+    }
+    .shelfToolbar > .scopeButtons {
+      width: 145px;
+    }
+    .desk .shelfSearch {
+      flex: 1;
+      width: auto;
+      min-width: 0;
+    }
+    .shelfEntry .shelfMeta {
+      font-size: 16px;
+    }
+  }
+  @media (max-width: 760px) {
+    .desk:has(.examShelf) {
+      width: calc(100% - 32px);
+      margin-top: 19px;
+    }
+    .shelfHeading {
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .desk .shelfHeading h1 {
+      font-size: 34px;
+      flex-basis: 100%;
+      margin-bottom: 8px;
+    }
+    .shelfHeading .primary {
+      margin-left: auto;
+      font-size: 15px;
+      padding: 9px 12px;
+      gap: 6px;
+    }
+    .shelfHeading button:not(.primary) {
+      padding-inline: 2px;
+      font-size: 14px;
+      gap: 5px;
+    }
+    .shelfToolbar {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      margin-top: 13px;
+      border: 0;
+      gap: 12px 8px;
+    }
+    .shelfSides {
+      grid-column: 1/-1;
+      justify-content: space-between;
+      align-items: stretch;
+      margin: 0;
+      border-bottom: 1px solid var(--rule);
+    }
+    .desk .shelfSides button {
+      font-size: clamp(18px, 5.2vw, 22px);
+      padding: 7px 3px;
+    }
+    .desk .shelfSides .otherTab {
+      margin: 0;
+      font-size: 14px;
+    }
+    .shelfSides .otherTab:before {
+      display: none;
+    }
+    .desk .shelfSearch {
+      margin: 0;
+      gap: 6px;
+      padding-inline: 8px;
+    }
+    .shelfToolbar > .scopeButtons {
+      margin: 0;
+      width: 134px;
+    }
+    .desk .shelfSearch input[type="search"] {
+      font-size: 15px;
+    }
+    .shelfToolbar .scopeButtons button {
+      font-size: 14px;
+      padding: 4px;
+    }
+    .shelfColumns {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 28px;
+      margin-top: 26px;
+    }
+    .desk .columnTitle h2 {
+      font-size: 31px;
+    }
+    .columnTitle {
+      padding: 0 0 6px;
+    }
+    .examShelf .shelfEntry {
+      padding: 16px 2px;
+    }
+    .shelfEntry strong {
+      font-size: 22px;
+    }
+    .witnessChoice {
+      gap: 4px;
+      padding-inline: 1px;
+    }
+    .witnessChoice strong {
+      font-size: 18px;
+    }
+    .witnessChoice button {
+      font-size: 14px;
+      gap: 2px;
+      padding: 5px;
+    }
+    .shelfDialog {
+      --inset: 18px;
+      border-radius: 15px;
+    }
+    .modalHeading {
+      padding-block: 14px;
+      gap: 10px;
+    }
+    .desk .modalHeading h2 {
+      font-size: 26px;
+    }
+    .modalHeading > span {
+      width: 35px;
+      height: 35px;
+    }
+    .desk .shelfDialog fieldset {
+      padding-top: 16px;
+      gap: 14px;
+    }
+    .fieldPair {
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+    .modalFooter {
+      padding-block: 12px;
+      gap: 7px;
+    }
+    .shelfDialog button.primary {
+      padding-inline: 11px;
+    }
+  }
+  @media (max-width: 380px) {
+    .shelfHeading .primary svg:last-child,
+    .modalFooter svg {
+      display: none;
+    }
+    .shelfToolbar > .scopeButtons {
+      width: 110px;
+    }
+    .shelfToolbar .scopeButtons button {
+      font-size: 13px;
+    }
+    .shelfDialog button {
+      font-size: 14px;
+    }
+    .desk .shelfSides .otherTab {
+      font-size: 13px;
+    }
+  }
+}
+
+@media screen {
+  body:has(.scriptTitle[data-script="true"]) {
+    background: white;
+  }
+  .desk .studio:has(.scriptTitle[data-script="true"]) {
+    --paper: Georgia, "Times New Roman", serif;
+    --rule: #dfdad9;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    gap: 14px;
+  }
+  .desk .studio:has(.scriptTitle[data-script="true"]) > .bar.studioPrint:first-child {
+    position: static;
+    min-width: max-content;
+    white-space: nowrap;
+    grid-column: 2;
+    grid-row: 1;
+    align-self: center;
+  }
+  .desk .studio:has(.scriptTitle[data-script="true"]) .deskActions {
+    grid-column: 1;
+    grid-row: 1;
+    background: none;
+    box-shadow: none;
+    border: 0;
+    padding: 0;
+    gap: 7px;
+    display: flex;
+    flex-flow: row wrap;
+  }
+  .desk .studio:has(.scriptTitle[data-script="true"]) .deskActions button {
+    font-size: 15px;
+    gap: 8px;
+    flex: none;
+    display: flex;
+    flex-direction: row;
+  }
+  .desk .studio:has(.scriptTitle[data-script="true"]) .timing {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  .desk
+    .studio:has(.scriptTitle[data-script="true"])
+    :is(.scriptTitle, .scriptMeta, .writingGrid, .presentation, .conflict, [role="alert"]) {
+    grid-column: 1/-1;
+  }
+  .desk .studio:has(.scriptTitle[data-script="true"]) .scriptTitle {
+    font: 700 clamp(32px, 3.2vw, 48px)/1.2 var(--paper);
+    letter-spacing: -0.04em;
+  }
+  .desk .studio:has(.scriptTitle[data-script="true"]) .writingGrid {
+    border-radius: 0;
+    box-shadow: none;
+    border: none;
+    border-top: 1px solid var(--rule);
+  }
+  .desk .studio:has(.scriptTitle[data-script="true"]) .writingGrid > section.flow {
+    padding-inline: 0 20px;
+  }
+  .desk .studio:has(.scriptTitle[data-script="true"]) .writingGrid > aside.flow {
+    background: white;
+    border-radius: 0;
+  }
+  .desk .studio:has(.scriptTitle[data-script="true"]) .writingGrid article:has(.coreFields) {
+    background: #fff;
+    border-left-width: 2px;
+    padding-bottom: 16px;
+  }
+  .desk
+    .studio:has(.scriptTitle[data-script="true"])
+    .writingGrid
+    .coreFields
+    .field-section
+    textarea {
+    font: 700 clamp(23px, 2vw, 30px)/1.35 var(--paper);
+    padding-block: 6px;
+    border-bottom: 1px solid var(--rule);
+    border-radius: 0;
+  }
+  .desk
+    .studio:has(.scriptTitle[data-script="true"])
+    .writingGrid
+    .coreFields
+    .field-prompt
+    textarea {
+    font: clamp(19px, 1.46vw, 23px)/1.6 var(--paper);
+    padding: 14px 3px;
+    min-height: clamp(200px, 27dvh, 340px);
+    field-sizing: content;
+    letter-spacing: 0;
+    resize: vertical;
+  }
+  .desk
+    .studio:has(.scriptTitle[data-script="true"])
+    .writingGrid
+    .coreFields
+    textarea::placeholder {
+    color: #817778;
+  }
+  .desk .studio:has(.scriptTitle[data-script="true"]) .writingGrid .prepFields summary {
+    font-size: 14px;
+  }
+  @media (max-width: 800px) {
+    .desk .studio:has(.scriptTitle[data-script="true"]) .writingGrid > section.flow {
+      padding-right: 0;
+    }
+    .desk .studio:has(.scriptTitle[data-script="true"]) .deskActions {
+      grid-column: 1/-1;
+    }
+    .desk .studio:has(.scriptTitle[data-script="true"]) .deskActions button {
+      font-size: 14px;
+      padding: 5px;
+    }
+    .desk .studio:has(.scriptTitle[data-script="true"]) > .bar.studioPrint:first-child {
+      grid-row: 2;
+      grid-column: 2;
+    }
+    .desk .studio:has(.scriptTitle[data-script="true"]) .timing {
+      grid-column: 1;
+    }
+    .desk .studio:has(.scriptTitle[data-script="true"]) .timing[open] {
+      grid-column: 1/-1;
+      grid-row: 3;
+    }
+    .desk .studio:has(.scriptTitle[data-script="true"]) .writingGrid > aside.flow {
+      border-left: 0;
+      border-top: 1px solid var(--rule);
+    }
+  }
+}
+@media screen {
+  .shelfSubtitle {
+    display: block;
+    margin-top: 6px;
+    font-size: 17px;
+    line-height: 1.35;
+  }
+}

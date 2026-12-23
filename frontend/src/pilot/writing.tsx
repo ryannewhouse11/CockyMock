@@ -1,3 +1,4 @@
+import { ExamShelf, type ShelfView } from "./examShelf";
 import { ExamWorkspace, ExamStart, type ExamTarget } from "./exam";
 import { fromWire, toWire, rangeLinks } from "./examModel";
 import {
@@ -11,8 +12,6 @@ import {
   Play,
   ArrowLeft,
   BookOpen,
-  PenLine,
-  ArrowRight,
 } from "lucide-react";
 import { CitationReview } from "./review";
 import { EvidencePanel, Passage } from "./evidence";
@@ -44,6 +43,8 @@ export type Doc = {
   side: string;
   target: number;
   actual: number;
+  questions: number;
+  cited: number;
   shared: boolean;
   editors: string[];
   presenter: string;
@@ -51,7 +52,7 @@ export type Doc = {
   version: number;
   removed: string;
 };
-type Shelf = {
+export type Shelf = {
   documents: Doc[];
   budgets: { side: string; category: string; seconds: number }[];
   alternates: boolean;
@@ -74,258 +75,84 @@ export const blank = (): Block => ({
   no: "",
   evidence: null,
 });
-const sides = ["PLAINTIFF", "DEFENSE"];
+
 export function Writing(ctx: Context) {
-  const { run, root, plan, captain, name } = ctx;
+  const { run, root } = ctx;
   const [target, switchTo] = useState<ExamTarget>();
-  const [filter, filterBy] = useState("All");
+  const [view, change] = useState<ShelfView>({
+    side: "PLAINTIFF",
+    other: false,
+    shared: false,
+    query: "",
+  });
   const [data, set] = useState<Shelf>(),
     [id, select] = useState("");
   async function load() {
-    set(await api(root));
+    const items = await api<Shelf>(root);
+    set(items);
+    return items;
   }
   useEffect(() => {
-    run(load);
+    run(async () => {
+      await load();
+    });
   }, [root]);
   if (!data) return <p>Loading writing desk…</p>;
   const d = data.documents.find((x) => x.id === id);
-  const picker = (
-    <ExamStart
-      {...ctx}
-      documents={data.documents}
-      target={target}
-      cancel={() => switchTo(undefined)}
-      select={async (id) => {
-        await load();
-        select(id);
-        switchTo(undefined);
-        window.scrollTo(0, 0);
-      }}
-    />
-  );
+  function openDoc(doc: Doc) {
+    change((v) => ({
+      ...v,
+      side: doc.side,
+      shared: doc.shared,
+      other: doc.template || !["DIRECT", "CROSS"].includes(doc.kind),
+      query: "",
+    }));
+    select(doc.id);
+    switchTo(undefined);
+    window.scrollTo(0, 0);
+  }
+  async function created(id: string) {
+    const doc = (await load()).documents.find((x) => x.id === id);
+    if (!doc) throw new Error("The document is unavailable. Refresh your list.");
+    openDoc(doc);
+  }
   if (d && !d.removed)
     return (
       <>
-        {target && picker}
+        {target && (
+          <ExamStart
+            {...ctx}
+            documents={data.documents}
+            target={target}
+            cancel={() => switchTo(undefined)}
+            select={created}
+          />
+        )}
         <Editor
           key={d.id}
           switchTo={switchTo}
           {...ctx}
           d={d}
-          reload={load}
+          reload={async () => {
+            await load();
+          }}
           close={() => {
             select("");
-            run(load);
+            window.scrollTo(0, 0);
+            run(async () => {
+              await load();
+            });
           }}
         />
       </>
     );
-  const kinds = [
-    "DIRECT",
-    "CROSS",
-    "OPENING",
-    "CLOSING",
-    "PRETRIAL",
-    "WITNESS",
-    ...(data.alternates ? ["ALTERNATE"] : []),
-  ];
   return (
-    <>
-      <div className="examShelf">
-        <h1>Examinations</h1>
-        {picker}
-      </div>
-      <div className="examSettings noPrint">
-        <details className="panel noPrint">
-          <summary>
-            <Plus size={16} />
-            New document
-          </summary>
-          <form
-            onSubmit={(e) => {
-              const f = form(e);
-              run(async () => {
-                const blocks = f.source
-                  ? (await api<Detail>(root + "/" + f.source)).versions[0].blocks
-                  : [blank()];
-                const uuid = await api<string>(root, {
-                  title: f.title,
-                  kind: f.kind,
-                  side: f.side,
-                  template: !!f.template,
-                  shared: !!f.shared || !!f.template,
-                  editors: [],
-                  target: 0,
-                  blocks,
-                });
-                await load();
-                select(uuid);
-              });
-            }}
-          >
-            <label>
-              Document title
-              <input required name="title" />
-            </label>
-            <div className="pair">
-              <label>
-                Type
-                <select name="kind">
-                  {kinds.map((k) => (
-                    <option key={k}>{k}</option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Side
-                <select name="side">
-                  {sides.map((k) => (
-                    <option key={k}>{k}</option>
-                  ))}
-                </select>
-              </label>
-            </div>
-            <label>
-              Start from
-              <select name="source">
-                <option value="">Blank page</option>
-                {data.documents
-                  .filter((x) => x.template && !x.removed)
-                  .map((x) => (
-                    <option key={x.id} value={x.id}>
-                      {x.title}
-                    </option>
-                  ))}
-              </select>
-            </label>
-            <label>
-              <input name="shared" type="checkbox" /> Share with team
-            </label>
-            {captain && (
-              <label>
-                <input name="template" type="checkbox" /> Create a shared template
-              </label>
-            )}
-            <button className="primary">Create document</button>
-          </form>
-        </details>
-        {captain && (
-          <details className="panel noPrint">
-            <summary>Time budgets and alternates</summary>
-            <form
-              onSubmit={(e) => {
-                const f = form(e);
-                run(async () => {
-                  await api(root + "/budget", {
-                    ...f,
-                    seconds: +f.seconds,
-                    alternates: !!f.alternates,
-                  });
-                  await load();
-                });
-              }}
-            >
-              <label>
-                Side
-                <select name="side">
-                  {sides.map((k) => (
-                    <option key={k}>{k}</option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Category
-                <select name="category">
-                  {kinds.map((k) => (
-                    <option key={k}>{k}</option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Seconds
-                <input type="number" name="seconds" required min="1" />
-              </label>
-              <label>
-                <input type="checkbox" name="alternates" defaultChecked={data.alternates} /> Enable
-                alternate exams
-              </label>
-              <button>Set budget</button>
-            </form>
-          </details>
-        )}
-        {ctx.entries.some((e) => ["DIRECT", "CROSS"].includes(e.kind)) && (
-          <details className="panel">
-            <summary>Private quick drafts</summary>
-            {ctx.oldDrafts}
-          </details>
-        )}
-      </div>
-      {data.budgets.map((b) => {
-        const used = data.documents
-          .filter(
-            (x) =>
-              x.side === b.side && x.kind === b.category && x.shared && !x.removed && !x.template,
-          )
-          .reduce((a, x) => a + (x.actual || x.target), 0);
-        return (
-          <p key={b.side + b.category}>
-            {b.side} · {b.category} · {used} / {b.seconds} seconds{" "}
-            {used > b.seconds ? "· Over budget" : "· " + (b.seconds - used) + "s left"}
-          </p>
-        );
-      })}
-      <div className="bar docFilters">
-        {["All", ...new Set(data.documents.map((x) => x.kind))].map((kind) => (
-          <button key={kind} aria-pressed={filter === kind} onClick={() => filterBy(kind)}>
-            {kind === "All" ? "All documents" : kind[0] + kind.slice(1).toLowerCase()}
-          </button>
-        ))}
-      </div>
-      {!data.documents.length && (
-        <div className="noteEmpty">
-          <PenLine />
-          <strong>No documents yet</strong>
-          <p>Select a witness above or start a new document.</p>
-        </div>
-      )}
-      <div className="docList">
-        {data.documents
-          .filter((x) => filter === "All" || x.kind === filter)
-          .map((x) => (
-            <article key={x.id}>
-              <small>
-                {x.shared ? "Team" : "Private"} · {x.side} · {x.kind}{" "}
-                {x.template ? "· Template" : ""}
-              </small>
-              <h3>{x.title}</h3>
-              <small>
-                Target {x.target ? x.target + "s" : "unset"} · Last rehearsal{" "}
-                {x.actual ? x.actual + "s" : "—"}
-              </small>
-              <p>
-                {name(x.presenter || x.author)} ·{" "}
-                {x.approved === x.version ? "Approved" : "Revision " + x.version}
-              </p>
-              {x.removed ? (
-                <button
-                  onClick={() =>
-                    run(async () => {
-                      await api(root + "/" + x.id + "/archive/true", {});
-                      await load();
-                    })
-                  }
-                >
-                  Restore
-                </button>
-              ) : (
-                <button onClick={() => select(x.id)}>
-                  Open document <ArrowRight size={16} />
-                </button>
-              )}
-            </article>
-          ))}
-      </div>
-    </>
+    <ExamShelf
+      {...{ ctx, data, view, change, openDoc, created }}
+      reload={async () => {
+        await load();
+      }}
+    />
   );
 }
 async function readDetail(url: string) {
@@ -498,6 +325,14 @@ function Editor({
   const links = [...annotations, ...rangeLinks(ids, pages, open, d.side)];
   const isExam = d.kind === "DIRECT" || d.kind === "CROSS";
   const compact = isExam && !full;
+  const script = ["OPENING", "CLOSING", "PRETRIAL"].includes(d.kind);
+  const part = script ? "section" : "question";
+  const scriptName =
+    d.kind === "PRETRIAL"
+      ? "pretrial argument"
+      : d.kind === "OPENING"
+        ? "opening statement"
+        : "closing argument";
   const visibleLinks = links.filter((l) => !d.shared || l.team);
   const stale = blocks.filter(
     (b) => b.evidence && !b.retained && !visibleLinks.find((l) => l.id === b.evidence)?.latest,
@@ -561,17 +396,19 @@ function Editor({
             <ArrowLeft size={16} />
             All documents
           </button>
-          <button
-            aria-pressed={witness}
-            onClick={() => {
-              viewWitness(!witness);
-              mode(false);
-              toggle(true);
-            }}
-          >
-            <BookOpen size={16} />
-            {witness ? "Exit witness view" : "Witness view"}
-          </button>
+          {!script && (
+            <button
+              aria-pressed={witness}
+              onClick={() => {
+                viewWitness(!witness);
+                mode(false);
+                toggle(true);
+              }}
+            >
+              <BookOpen size={16} />
+              {witness ? "Exit witness view" : "Witness view"}
+            </button>
+          )}
           <button
             onClick={() => {
               viewWitness(false);
@@ -581,7 +418,9 @@ function Editor({
             <Play size={15} />
             {present ? "Return to desk" : "Rehearse"}
           </button>
-          <button onClick={() => toggle(!show)}>{show ? "Hide answers" : "Show answers"}</button>
+          {!script && (
+            <button onClick={() => toggle(!show)}>{show ? "Hide answers" : "Show answers"}</button>
+          )}
           <button
             disabled={!!start && !elapsed}
             onClick={() => {
@@ -624,19 +463,20 @@ function Editor({
               Print layout
               <select value={layout} onChange={(e) => printAs(e.target.value)}>
                 <option>Full</option>
-                <option>Questions only</option>
-                <option>Witness</option>
+                <option value="Questions only">{script ? "Script only" : "Questions only"}</option>
+                {!script && <option>Witness</option>}
               </select>
             </label>
           </div>
         </details>
-        <h3 className="scriptTitle">
+        <h3 className="scriptTitle" data-script={script}>
           {d.title}
           <span className="noPrint">{d.side.toLowerCase()}</span>
         </h3>
         <div className="onlyPrint">
           {d.side} · {d.kind} · Revision {version} ·{" "}
-          {d.approved === version && !dirty ? "Approved" : "Draft"} · {layout}
+          {d.approved === version && !dirty ? "Approved" : "Draft"} ·{" "}
+          {script && layout === "Questions only" ? "Script only" : layout}
         </div>
         {locked && (
           <strong className="onlyPrint">Unsaved draft · check changes before using</strong>
@@ -875,7 +715,7 @@ function Editor({
                         >
                           Find evidence
                         </button>
-                        {show && (
+                        {!script && show && (
                           <button
                             className="noPrint answerControl"
                             aria-expanded={!hidden.includes(b.id)}
@@ -901,13 +741,16 @@ function Editor({
                           .filter(
                             (k) =>
                               ((show && !hidden.includes(b.id)) || k !== "answer") &&
+                              (!script || k !== "answer" || !!b.answer) &&
                               (d.kind === "CROSS" || !["yes", "no"].includes(k)),
                           )
                           .map((k) => (
                             <label key={k} className={"noPrint field-" + k}>
                               <span>
                                 {k === "prompt"
-                                  ? "Question or script"
+                                  ? script
+                                    ? "Script"
+                                    : "Question or script"
                                   : k === "yes" || k === "no"
                                     ? "If " + k
                                     : k[0].toUpperCase() + k.slice(1)}
@@ -917,12 +760,14 @@ function Editor({
                                   k === "section"
                                     ? "Section heading"
                                     : k === "prompt"
-                                      ? "Write your question…"
+                                      ? script
+                                        ? "Write your " + scriptName + "…"
+                                        : "Write your question…"
                                       : k === "answer"
                                         ? "Expected answer…"
                                         : undefined
                                 }
-                                rows={1}
+                                rows={script && k === "prompt" ? 6 : 1}
                                 value={b[k]}
                                 onSelect={(e) =>
                                   (cursor.current = {
@@ -955,9 +800,13 @@ function Editor({
                   <div className={edit ? "onlyPrint" : ""}>
                     <h4>{b.section}</h4>
                     <p>
-                      <strong>
-                        {i + 1}. {b.prompt}
-                      </strong>
+                      {script ? (
+                        b.prompt
+                      ) : (
+                        <strong>
+                          {i + 1}. {b.prompt}
+                        </strong>
+                      )}
                     </p>
                     <p className={"answer " + (!show || hidden.includes(b.id) ? "onlyPrint" : "")}>
                       {b.answer}
@@ -1025,13 +874,14 @@ function Editor({
                   );
                 }}
               >
-                Add section or question
+                {script ? "Add section" : "Add section or question"}
               </button>
             )}
           </section>
           {!present && !witness && (
             <aside className="flow noPrint">
               <EvidencePanel
+                part={part}
                 links={links}
                 entries={entries}
                 shared={d.shared}
@@ -1046,7 +896,9 @@ function Editor({
                           b.evidence &&
                           b.evidence !== l.id &&
                           !confirm(
-                            "Insert this quote and replace the citation on question " +
+                            "Insert this quote and replace the citation on " +
+                              part +
+                              " " +
                               (focus + 1) +
                               "?",
                           )
@@ -1068,7 +920,7 @@ function Editor({
                         if (
                           blocks[focus]?.evidence &&
                           blocks[focus].evidence !== id &&
-                          !confirm("Replace the citation on question " + (focus + 1) + "?")
+                          !confirm("Replace the citation on " + part + " " + (focus + 1) + "?")
                         )
                           return;
                         patch(focus, { evidence: id, retained: false });

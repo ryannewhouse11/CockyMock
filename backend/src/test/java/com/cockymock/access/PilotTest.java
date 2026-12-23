@@ -323,6 +323,10 @@ class PilotTest {
         write(path,captain,create.replace(witness.toString(),UUID.randomUUID().toString())).andExpect(status().isForbidden());
         write(path,captain,create.replace(":12}",":99}")).andExpect(status().isBadRequest());
         String doc=path+"/"+id(write(path,captain,create));
+        var summary=json.readTree(read(path,member)).get("documents").get(0);
+        assertEquals(2,summary.get("questions").asInt());
+        assertEquals(1,summary.get("cited").asInt());
+        assertFalse(summary.has("blocks"));
         write(doc+"/approve/1",captain,"{}").andExpect(status().isBadRequest());
         String revision="""
           {"version":1,"blocks":[%s,%s]}
@@ -330,6 +334,7 @@ class PilotTest {
         write(doc+"/save",captain,revision).andExpect(status().isOk());
         write(doc+"/approve/2",member,"{}").andExpect(status().isForbidden());
         write(doc+"/approve/2",captain,"{}").andExpect(status().isOk());
+        assertEquals(2,json.readTree(read(path,member)).get("documents").get(0).get("cited").asInt());
         assertTrue(read(doc,member).contains(source));
         assertFalse(read(sources+"/library",member).contains("You were there?"));
     }
