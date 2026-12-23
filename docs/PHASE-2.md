@@ -21,3 +21,11 @@ Check storage with a fictional PDF in a dedicated test workspace before uploadin
 Sign-in uses a single request, a 60-second resend countdown and a separate confirmation after opening a link. Home, Case room, Exams, Questions and Team use authenticated data. The first source is optional for drafting questions, captain setup and viewing the navigation. Dashboard collection rows open the appropriate upload form. Preserve the browser demo separately.
 
 The hosted Docker build includes the original Block C and team photograph plus locally hosted Inter and Lora. Verify the signed-out page, onboarding, empty and populated dashboards, PDF download and the moved-citation path. The browser test used isolated fixtures and a local object store. No live member data was used in testing.
+
+## Phase 2 validation · December 23, 2026
+
+The isolated import test covered two consecutive case releases (193 and 215 pages), the 19-page evidence rules and the 99-page November rulebook. All 6,669 extracted numbered lines matched independent PDF extraction after normalization of spacing, punctuation and case. This check does not guarantee punctuation fidelity or coverage of unnumbered material. Review the original before relying on a citation. Confirm blank or image-only pages individually. There is no OCR.
+
+The browser test opened all four originals, identified added and revised sections, retained an earlier citation after a change and checked the reader and dashboard at 320, 390 and 1280 pixels. The backend tests use separate fictional captain and member sessions and cover private drafts, questions and revoked memberships.
+
+Production checks one immutable blank PDF outside the team namespace at startup. Read storageCheck on the existing health response. A new installation should report Write and read verified. Later starts may report Existing probe verified. Database health is independent. A mismatch or unavailable storage requires investigation before publishing materials. Health requests never initiate storage operations.
