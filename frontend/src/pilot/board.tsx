@@ -265,6 +265,17 @@ export function compare({ p, h }: Evidence, pages: Page[]) {
             : "Unchanged";
   return { status, next, start: repeated ? -1 : start };
 }
+export function sideTags(h: Mark, side: string, entries: Entry[]) {
+  if (h.perspective === side) return h.categories;
+  const override = entries.find((e) => e.kind === "OTHER_SIDE" && e.mark === h.id)?.title;
+  if (override && override !== "Automatic")
+    return [
+      ...h.categories.filter((c) => !["HELPFUL", "DAMAGING", "NEUTRAL"].includes(c)),
+      override.toUpperCase(),
+    ];
+  return h.categories.map((c) => (c === "HELPFUL" ? "DAMAGING" : c === "DAMAGING" ? "HELPFUL" : c));
+}
+
 export function Board({
   view,
   carry,
@@ -294,7 +305,9 @@ export function Board({
     [point, choose] = useState(""),
     [side, pick] = useState("PLAINTIFF"),
     [kind, change] = useState("THEORY"),
-    [scope, filter] = useState(""),
+    [scope, filter] = useState(
+      view === "Overview" && page && current(page, pages) ? page.source.document : "",
+    ),
     [exam, edit] = useState<Entry>(),
     [mode, setMode] = useState("DIRECT");
   const all = pages.flatMap((p) =>
@@ -303,25 +316,16 @@ export function Board({
       .map((h) => ({ p, h })),
   );
   const visible = all.filter(({ h }) => (h.visibility === "TEAM" ? shared : mine));
-  const tags = (h: Mark) => {
-    if (h.perspective === side) return h.categories;
-    const override = entries.find((e) => e.kind === "OTHER_SIDE" && e.mark === h.id)?.title;
-    if (override && override !== "Automatic")
-      return [
-        ...h.categories.filter((c) => !["HELPFUL", "DAMAGING", "NEUTRAL"].includes(c)),
-        override.toUpperCase(),
-      ];
-    return h.categories.map((c) =>
-      c === "HELPFUL" ? "DAMAGING" : c === "DAMAGING" ? "HELPFUL" : c,
-    );
-  };
+  const tags = (h: Mark) => sideTags(h, side, entries);
+  const [category, selectCategory] = useState("");
   const matches = (s: string) => s.toLowerCase().includes(search.toLowerCase());
-  const filtered = visible.filter(
+  const results = visible.filter(
     ({ p, h }) =>
       current(p, pages) &&
       (!scope || p.source.document === scope) &&
       matches([p.source.title, h.quote, h.note, ...tags(h)].join(" ")),
   );
+  const filtered = results.filter(({ h }) => !category || tags(h).includes(category));
   const source = ({ p, h }: Evidence) =>
     p.source.title + " · " + cite(p, h.start, h.end, format) + " · " + p.source.release;
   const card = (v: Evidence) => (
@@ -491,6 +495,31 @@ export function Board({
           </label>
         </div>
       )}
+      {["Overview", "Compare"].includes(view) && (
+        <div className="caseChips" aria-label="Filter evidence">
+          {[
+            "",
+            ...new Set([
+              "HELPFUL",
+              "DAMAGING",
+              "BIAS",
+              "NEUTRAL",
+              "BACKGROUND",
+              ...results.flatMap(({ h }) => tags(h)),
+            ]),
+          ].map((k) => (
+            <button
+              key={k}
+              aria-pressed={category === k}
+              onClick={() => selectCategory(k === category ? "" : k)}
+            >
+              {k && <i className={k} />}
+              {k ? label(k) : "All"} ·{" "}
+              {k ? results.filter(({ h }) => tags(h).includes(k)).length : results.length}
+            </button>
+          ))}
+        </div>
+      )}
       {view === "Overview" && (
         <>
           {search && (
@@ -520,9 +549,9 @@ export function Board({
             .filter((p) => current(p, pages) && (!scope || p.source.document === scope))
             .map((p) => {
               const group = filtered.filter((v) => v.p === p);
-              if (search && !group.length) return null;
+              if ((category || search) && !group.length) return null;
               return (
-                <details key={p.source.id} open={p === page || !!scope || !!search}>
+                <details key={p.source.id} open={p === page || !!scope || !!search || !!category}>
                   <summary>
                     {p.source.title} · {group.length} highlights
                   </summary>
@@ -532,7 +561,13 @@ export function Board({
                       <p key={e.id}>{e.body}</p>
                     ))}
                   <button onClick={() => open(p)}>Read source</button>
-                  {group.map(card)}
+                  {group.length === 0 && (
+                    <p>Highlight a passage in the reader to save evidence here.</p>
+                  )}
+                  {group
+                    .slice()
+                    .sort((a, b) => a.h.start - b.h.start)
+                    .map(card)}
                 </details>
               );
             })}
@@ -584,13 +619,27 @@ export function Board({
                   </label>
                 )}
                 <label>
-                  {kind === "WITNESS" ? "Exact witness title" : "Name"}
-                  <input
-                    name="title"
-                    required
-                    maxLength={kind === "TAG" ? 50 : 160}
-                    pattern="[^,]+"
-                  />
+                  {kind === "WITNESS" ? "Witness or section" : "Name"}
+                  {kind === "WITNESS" ? (
+                    <select name="title" required defaultValue={page?.source.title}>
+                      <option value="">Select a witness</option>
+                      {pages
+                        .filter(
+                          (p) =>
+                            current(p, pages) && ["PACKET", "MANUAL"].includes(p.source.series),
+                        )
+                        .map((p) => (
+                          <option key={p.source.id}>{p.source.title}</option>
+                        ))}
+                    </select>
+                  ) : (
+                    <input
+                      name="title"
+                      required
+                      maxLength={kind === "TAG" ? 50 : 160}
+                      pattern="[^,]+"
+                    />
+                  )}
                 </label>
                 {kind === "THEORY" ? (
                   <label>
@@ -636,7 +685,16 @@ export function Board({
                     <h3>
                       {d} · {linked(d).length}
                     </h3>
-                    {linked(d).map(card)}
+                    {!linked(d).length && <p>No matching evidence.</p>}
+                    {Array.from(new Set(linked(d).map((v) => v.p))).map((p) => (
+                      <div className="caseGroup" key={p.source.id}>
+                        <h4>{p.source.title}</h4>
+                        {linked(d)
+                          .filter((v) => v.p === p)
+                          .sort((a, b) => a.h.start - b.h.start)
+                          .map(card)}
+                      </div>
+                    ))}
                   </div>
                 ))}
               </div>

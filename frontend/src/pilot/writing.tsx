@@ -1,3 +1,4 @@
+import { EvidencePanel, Passage } from "./evidence";
 import { useEffect, useState, useRef } from "react";
 import { api } from "./api";
 import { date, form, options } from "./planning";
@@ -257,6 +258,7 @@ function Editor({
   name,
   plan,
   links,
+  entries,
   run,
   captain,
   close,
@@ -274,7 +276,6 @@ function Editor({
     [error, warn] = useState(""),
     [saving, wait] = useState(false),
     [focus, point] = useState(0),
-    [query, find] = useState(""),
     [show, toggle] = useState(true),
     [present, mode] = useState(false),
     [start, time] = useState(0),
@@ -283,6 +284,7 @@ function Editor({
     cursor = useRef({ block: "", position: 0 });
   const dirty = version > 0 && saved.current !== blocks;
   function accept(v: Version) {
+    point(0);
     saved.current = v.blocks;
     update(v.blocks);
     rev(v.version);
@@ -631,10 +633,16 @@ function Editor({
                 </div>
                 {source && (
                   <blockquote>
+                    {!source.latest && (
+                      <strong className="conflict">
+                        Check the current release before using this citation.
+                      </strong>
+                    )}
                     {source.quote}
+                    <Passage link={source} />
                     <br />
                     <button disabled={locked} onClick={source.jump}>
-                      {source.label}
+                      {source.citation}
                     </button>
                     {edit && (
                       <button className="noPrint" onClick={() => patch(i, { evidence: null })}>
@@ -660,31 +668,14 @@ function Editor({
         </section>
         {!present && (
           <aside className="flow noPrint">
-            <details className="panel" open>
-              <summary>Evidence · section {focus + 1}</summary>
-              <label>
-                Search highlights
-                <input value={query} onChange={(e) => find(e.target.value)} />
-              </label>
-              {links
-                .filter(
-                  (l) =>
-                    (!d.shared || l.team) &&
-                    (l.label + l.quote + l.note).toLowerCase().includes(query.toLowerCase()),
-                )
-                .map((l) => (
-                  <div key={l.id}>
-                    <p>{l.quote}</p>
-                    <small>{l.label}</small>
-                    <p>{l.note}</p>
-                    {edit && (
-                      <button onClick={() => patch(focus, { evidence: l.id })}>
-                        Link to section {focus + 1}
-                      </button>
-                    )}
-                  </div>
-                ))}
-            </details>
+            <EvidencePanel
+              links={links}
+              entries={entries}
+              shared={d.shared}
+              side={d.side}
+              focus={focus}
+              attach={edit ? (id) => patch(focus, { evidence: id }) : undefined}
+            />
             <details className="panel">
               <summary>Review · {detail.comments.length}</summary>
               {detail.comments.map((c) => (
@@ -752,7 +743,10 @@ function Editor({
                   {edit && (
                     <button
                       disabled={locked || v.version === version}
-                      onClick={() => update(v.blocks.slice())}
+                      onClick={() => {
+                        point(0);
+                        update(v.blocks.slice());
+                      }}
                     >
                       Restore as new revision
                     </button>
