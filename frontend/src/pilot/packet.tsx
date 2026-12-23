@@ -21,7 +21,7 @@ async function extract(file: File, progress: (n: string) => void) {
     for (let n = 1; n <= doc.numPages; n++) {
       progress("Reading page " + n + " of " + doc.numPages);
       const page = await doc.getPage(n);
-      const rows: { y: number; parts: { x: number; text: string }[] }[] = [];
+      const rows: { y: number; parts: { x: number; right: number; text: string }[] }[] = [];
       for (const item of (await page.getTextContent()).items) {
         if (!("str" in item) || !item.str.trim()) continue;
         const [, , , , x, y] = item.transform;
@@ -30,37 +30,79 @@ async function extract(file: File, progress: (n: string) => void) {
           row = { y, parts: [] };
           rows.push(row);
         }
-        row.parts.push({ x, text: item.str.trim() });
+        row.parts.push({ x, right: x + item.width, text: item.str.trim() });
       }
       const lines = rows
         .sort((a, b) => b.y - a.y)
         .map((r) =>
           r.parts
             .sort((a, b) => a.x - b.x)
-            .map((i) => i.text)
-            .join(" "),
+            .map(
+              (part, i, parts) => (i && part.x - parts[i - 1].right > 1.4 ? " " : "") + part.text,
+            )
+            .join("")
+            .replace(/\s+/g, " ")
+            .trim(),
         );
-      const heading = lines
-        .slice(0, 7)
-        .find(
-          (l) =>
-            /^(?:(?:sworn )?(?:affidavit|statement|deposition|report) (?:of|by) |expert report|complaint$|stipulations$|exhibit [a-z0-9]+\b|answer to complaint)/i.test(
-              l,
-            ) && l.length < 150,
-        );
+      const top = lines.slice(0, 10);
+      const compact = top.join("").replace(/\s+/g, "").toLowerCase();
+      const exhibit = top
+        .slice(0, 4)
+        .join(" ")
+        .replace(/(?:added|revised)\s*:\s*[\d/]+/gi, "")
+        .match(/^\s*exhibit\s*(\d{1,3}[a-z]?)\b/i);
+      const heading = top.find(
+        (l) =>
+          /^(?:(?:sworn |expert )?(?:affidavit|statement|deposition|report) (?:of|by) |expert report\b)/i.test(
+            l,
+          ) && l.length < 150,
+      );
+      const court = compact.includes("inthecircuitcourt");
+      let section = heading;
+      if (exhibit) section = "Exhibit " + exhibit[1].toLowerCase();
+      else if (court)
+        section = compact.includes("answerto")
+          ? "Answer"
+          : compact.includes("complaint")
+            ? "Complaint"
+            : compact.includes("stipulations")
+              ? "Stipulations"
+              : compact.includes("pretrialorder")
+                ? "Pretrial order"
+                : compact.includes("juryinstructions")
+                  ? "Jury instructions"
+                  : undefined;
+      else if (top.some((l) => l.replace(/\s/g, "").toUpperCase() === "MIDLANDSCASELAW"))
+        section = "Case law";
+      else if (top.some((l) => l.replace(/\s/g, "").toUpperCase() === "SPECIALINSTRUCTIONS"))
+        section = "Special instructions";
+      else if (top.some((l) => l.replace(/\s/g, "").toUpperCase() === "EXHIBITLIST"))
+        section = "Exhibit list";
+      // An address or date above testimony must not become a printed line.
       const numbered = lines.map((l) => l.match(/^([1-9]\d{0,4})\s+(.+)/)).filter((m) => !!m);
-      const printed =
-        numbered.length >= 3 &&
-        numbered.slice(1).filter((m, i) => Number(m[1]) === Number(numbered[i][1]) + 1).length >=
-          numbered.length * 0.6;
+      const sequence = numbered.filter(
+        (m, i) =>
+          +m[1] === Number(numbered[i - 1]?.[1]) + 1 || +m[1] === Number(numbered[i + 1]?.[1]) - 1,
+      );
+      const previous = sheets.at(-1);
+      const last =
+        previous && !previous.generated
+          ? Number(previous.content.split("\n").at(-1)?.split(" ")[0])
+          : 0;
+      const printed = sequence.length >= 3 || (last > 0 && Number(numbered[0]?.[1]) === last + 1);
+      const chosen = printed && sequence.length ? sequence : numbered;
+      if (printed && !section && +chosen[0][1] === 1) {
+        const letter = top.find((l) => /^[^|]{2,70}\s*\|\s*\d+/.test(l));
+        section = letter ? "Report of " + letter.split("|")[0].trim() : "Statement · page " + n;
+      }
       const content = printed
-        ? numbered.map((m) => m[1] + " " + m[2])
+        ? chosen.map((m) => m[1] + " " + m[2])
         : lines.map((l, i) => i + 1 + " " + l);
       sheets.push({
-        heading: heading ?? (n === 1 ? "Opening pages" : ""),
+        heading: section ?? (n === 1 ? "Opening pages" : ""),
         content: content.join("\n"),
         generated: !printed,
-        omitted: printed ? lines.filter((l) => !/^([1-9]\d{0,4})\s+(.+)/.test(l)).join("\n") : "",
+        omitted: printed ? lines.filter((l) => !chosen.some((m) => m[0] === l)).join("\n") : "",
       });
       page.cleanup();
     }
@@ -88,6 +130,12 @@ export function Packet({
     [error, fail] = useState("");
   const [matches, match] = useState<Record<number, string>>({});
   const sheet = sheets[at];
+  const collectionTitle = (key: string) =>
+    key === "MRE"
+      ? "Midlands Rules of Evidence"
+      : key === "AMTA"
+        ? "AMTA rulebook"
+        : "Opening pages";
   const docs = Array.from(
     new Map(sources.filter((s) => s.series === series).map((s) => [s.document, s.title])),
   );
@@ -179,6 +227,10 @@ export function Packet({
               value={series}
               disabled={!!pending}
               onChange={(e) => {
+                if (sheets[0]?.heading === collectionTitle(series)) {
+                  const title = collectionTitle(e.target.value);
+                  set(sheets.map((s, i) => (i === 0 ? { ...s, heading: title } : s)));
+                }
                 choose(e.target.value);
                 match({});
               }}
@@ -213,7 +265,10 @@ export function Packet({
               }
               status("Opening PDF…");
               try {
-                set(await extract(file, status));
+                const parsed = await extract(file, status);
+                if (parsed[0]?.heading === "Opening pages")
+                  parsed[0].heading = collectionTitle(series);
+                set(parsed);
               } catch {
                 fail("Cannot read this PDF. Use an unlocked searchable PDF up to 600 pages.");
               } finally {
@@ -232,7 +287,8 @@ export function Packet({
             </p>
             {missing.length > 0 && (
               <p role="alert">
-                No text on pages {missing.join(", ")}. Enter numbered text before publishing.
+                No text on pages {missing.join(", ")}. Review each page. Enter text or mark it as
+                image-only to retain the original.
               </p>
             )}
             <label>
@@ -274,6 +330,18 @@ export function Packet({
                 <summary>Check unnumbered text excluded on this page</summary>
                 <p className="prose">{sheet.omitted}</p>
               </details>
+            )}
+            {!sheet.content.trim() && (
+              <button
+                type="button"
+                onClick={() =>
+                  update({
+                    content: "1 [No searchable text · see original PDF page " + (at + 1) + "]",
+                  })
+                }
+              >
+                Keep this page as image-only
+              </button>
             )}
             <label>
               {sheet.generated
