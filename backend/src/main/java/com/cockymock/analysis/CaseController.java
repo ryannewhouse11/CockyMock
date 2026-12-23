@@ -167,7 +167,8 @@ class CaseController {
                     Set.of("THEORY","COMPLAINT","RULE","EXHIBIT","STIPULATION","CASE").contains(parent)
                     && Set.of("Supports","Challenges","Context").contains(c.title()));
             }
-            case COMMENT -> require(shared && c.point()==null);
+            case COMMENT -> require(shared && (c.point()==null || ("COMMENT".equals(parent)
+                    && Boolean.TRUE.equals(db.queryForObject("SELECT EXISTS(SELECT FROM case_entries WHERE id=? AND team_id=? AND mark=? AND shared)",Boolean.class,c.point(),team,c.mark())))));
             case QUESTION -> { require(visibility==null && c.point()==null); shared=true; }
             case RESPONSE -> { require(captain && visibility==null && parent.equals("QUESTION")); shared=true; }
             default -> {

@@ -1,3 +1,4 @@
+import { CitationReview } from "./review";
 import { useState, useEffect } from "react";
 import { api, type Page, type Mark } from "./api";
 import { type Entry, cite, current, path, compare } from "./board";
@@ -151,7 +152,7 @@ type Data = {
 };
 const sides = ["Plaintiff", "Defense"],
   kinds = ["Theory", "Theme", "Argument", "Timeline", "Exhibit"];
-function Hub({ view, links, entries, captain, plan, name, root, run }: Context) {
+function Hub({ view, pages, links, entries, captain, plan, name, root, run }: Context) {
   const [data, set] = useState<Data>(),
     [s, edit] = useState<Strategy>(),
     [kind, choose] = useState(kinds[0]),
@@ -321,6 +322,18 @@ function Hub({ view, links, entries, captain, plan, name, root, run }: Context) 
           )
           .map((x) => {
             const ref = links.find((a) => a.id === x.mark);
+            const revise = (mark: string, keep: boolean) =>
+              save("strategy", {
+                id: x.id,
+                version: x.version,
+                side: x.side,
+                kind: x.kind,
+                title: x.title,
+                point: x.point,
+                official: x.official,
+                mark,
+                content: { ...x.content, retained: keep ? mark : "" },
+              });
             return (
               <article key={x.id}>
                 <small>
@@ -329,7 +342,7 @@ function Hub({ view, links, entries, captain, plan, name, root, run }: Context) 
                 </small>
                 <h3>{x.title}</h3>
                 {Object.entries(x.content)
-                  .filter(([k, v]) => v && !["supports", "challenges"].includes(k))
+                  .filter(([k, v]) => v && !["supports", "challenges", "retained"].includes(k))
                   .map(([k, v]) => (
                     <p key={k}>
                       <strong>{k}</strong> {v}
@@ -351,6 +364,16 @@ function Hub({ view, links, entries, captain, plan, name, root, run }: Context) 
                 )}
                 {ref && (
                   <blockquote>
+                    {!ref.latest && (
+                      <CitationReview
+                        source={ref}
+                        retained={x.content.retained === ref.id}
+                        change={captain ? (id) => revise(id, false) : undefined}
+                        keep={captain ? () => revise(ref.id, true) : undefined}
+                        pages={pages}
+                        links={links.filter((l) => l.team)}
+                      />
+                    )}
                     {ref.quote}
                     <br />
                     <button onClick={ref.jump}>{ref.label}</button>

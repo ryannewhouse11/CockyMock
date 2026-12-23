@@ -329,3 +329,261 @@ header nav button {
     display: none !important;
   }
 }
+.workspace .selectionBar {
+  display: grid;
+  gap: 10px;
+}
+.selectionBar blockquote {
+  max-height: 8em;
+  overflow: auto;
+  margin: 0;
+}
+.selectionBar label.tag {
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  display: inline-flex;
+  min-height: 44px;
+  padding: 6px 12px;
+  align-items: center;
+  cursor: pointer;
+  margin: 3px;
+}
+.selectionBar label.tag:has(:checked) {
+  border-color: #73000a;
+  background: #fff3f4;
+  color: #73000a;
+}
+.selectionBar fieldset {
+  padding: 4px;
+  border: none;
+}
+.selectionBar textarea {
+  min-height: 64px;
+}
+.workspace:has(.selectionBar) aside {
+  box-shadow: 0 10px 32px #40000815;
+  border-top: 3px solid #73000a;
+}
+.paper [role="button"] {
+  cursor: pointer;
+}
+.paper [role="button"]:hover,
+.paper [role="button"]:focus-visible {
+  outline: 2px solid #73000a;
+}
+.thread {
+  margin: 12px 0;
+  padding-inline-start: 12px;
+  border-left: 2px solid #dfc6ca;
+}
+.brief {
+  margin: 14px 0;
+  padding: 16px;
+  background: #f8f5f2;
+  border-radius: 12px;
+}
+.brief section {
+  padding-top: 12px;
+}
+.brief .pair {
+  margin-top: 10px;
+}
+.brief b,
+.brief button.jump,
+.revisionBox small {
+  display: block;
+}
+.brief button.jump {
+  font-weight: 400;
+  white-space: normal;
+  text-align: left;
+}
+.revisionBox {
+  white-space: normal;
+  background: #fff8eb;
+  color: #392813;
+  padding: 14px;
+  border-inline-start: 3px solid #c47110;
+  overflow-wrap: anywhere;
+}
+.revisionBox .pair > * {
+  min-width: 0;
+}
+.revisionBox details {
+  margin-block: 10px;
+}
+.revisionBox summary,
+.thread summary {
+  min-height: 44px;
+  padding: 10px 0;
+  cursor: pointer;
+}
+.revisionBox label {
+  display: block;
+  margin-block: 12px;
+}
+.revisionBox mark {
+  background: #ffe18e;
+}
+.writingGrid article:focus-within {
+  border-color: #73000a;
+  box-shadow: 0 0 0 2px #73000a10;
+}
+.writingGrid article textarea {
+  field-sizing: content;
+  min-height: 48px;
+  line-height: 1.55;
+}
+.writingGrid article label {
+  display: block;
+  margin-block: 12px;
+}
+.answerControl {
+  float: right;
+  font-size: 14px;
+}
+.witnessMode .annotations {
+  display: none;
+}
+.presentation article,
+.witnessMode article {
+  font:
+    20px/1.6 Lora,
+    Georgia,
+    serif;
+  margin: auto;
+  width: min(100%, 72ch);
+}
+.presentation .answer,
+.witnessMode .answer {
+  border-left: 3px solid #73000a;
+  padding-left: 16px;
+}
+.deskActions {
+  padding-block: 10px;
+  gap: 6px;
+}
+.studio fieldset .pair label {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.studio fieldset input[type="radio"] {
+  width: auto;
+  min-height: auto;
+  accent-color: #73000a;
+}
+@media (max-width: 920px) {
+  .workspace:has(.selectionBar) aside {
+    position: fixed;
+    inset: auto 0 0;
+    max-height: 52dvh;
+    overflow: auto;
+    z-index: 12;
+    padding: 14px 18px 24px;
+    border-radius: 18px 18px 0 0;
+  }
+  .workspace:has(.selectionBar) article {
+    max-height: none;
+    overflow: visible;
+    padding-bottom: 54dvh;
+  }
+  .selectionBar .bar {
+    position: sticky;
+    bottom: -24px;
+    background: white;
+    padding: 10px 0;
+  }
+  .selectionBar blockquote {
+    max-height: 3.5em;
+  }
+  .revisionBox .pair {
+    grid-template-columns: 1fr;
+  }
+}
+@media print {
+  @page {
+    size: letter;
+    margin: 0.65in;
+  }
+  .studio:has(.scriptTitle) > .bar,
+  .studio:has(.scriptTitle) > small,
+  .studio:has(.scriptTitle) > [role="alert"],
+  .studio:has(.scriptTitle) > details {
+    display: none !important;
+  }
+  .studio:has(.scriptTitle),
+  .studio:has(.scriptTitle) section.flow {
+    display: block !important;
+  }
+  .studio .scriptTitle {
+    font:
+      700 19pt Georgia,
+      serif;
+    margin-bottom: 5pt;
+  }
+  .studio:has(.scriptTitle) article {
+    padding: 10pt 0;
+    border-bottom: 1px solid #ccc;
+    font:
+      12pt/1.45 Georgia,
+      serif;
+    max-width: 100%;
+    box-shadow: none;
+  }
+  .studio:has(.scriptTitle) article p {
+    margin: 5pt 0;
+  }
+  .studio:has(.scriptTitle) h4 {
+    break-after: avoid;
+  }
+  .studio .sourceJump {
+    display: block;
+    background: none;
+    border: 0;
+    padding: 0;
+    color: #333;
+    text-align: left;
+    font-size: 10pt;
+    min-height: 0;
+    opacity: 1;
+  }
+  .studio:has(.scriptTitle) blockquote {
+    font-size: 11pt;
+    margin: 6pt 0;
+    padding: 0 0 0 10pt;
+  }
+}
+.quickHighlight {
+  display: flex;
+  position: absolute;
+  z-index: 10;
+  align-items: center;
+  gap: 1px;
+  padding: 4px;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 6px 24px #30101826;
+}
+.quickHighlight button {
+  padding: 5px;
+  min-width: 44px;
+  min-height: 44px;
+  border: none;
+  display: grid;
+  place-items: center;
+}
+.quickHighlight i {
+  width: 23px;
+  height: 23px;
+  border: 1px solid #0002;
+}
+.quickHighlight [aria-pressed="true"] i {
+  outline: 2px solid #73000a;
+  outline-offset: 3px;
+}
+@media (max-width: 920px) {
+  .quickHighlight {
+    display: none;
+  }
+}

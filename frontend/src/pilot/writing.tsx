@@ -1,3 +1,4 @@
+import { CitationReview } from "./review";
 import { EvidencePanel, Passage } from "./evidence";
 import { useEffect, useState, useRef } from "react";
 import { api } from "./api";
@@ -13,6 +14,7 @@ type Block = {
   yes: string;
   no: string;
   evidence: string | null;
+  retained?: boolean;
 };
 type Doc = {
   id: string;
@@ -258,12 +260,15 @@ function Editor({
   name,
   plan,
   links,
+  pages,
   entries,
   run,
   captain,
   close,
   reload,
 }: Context & { d: Doc; close: () => void; reload: () => Promise<void> }) {
+  const [witness, viewWitness] = useState(false),
+    [hidden, collapse] = useState<string[]>([]);
   const [pace, rate] = useState(130),
     [scope, track] = useState(""),
     [layout, printAs] = useState("Full"),
@@ -283,6 +288,8 @@ function Editor({
   const saved = useRef<Block[]>([]),
     cursor = useRef({ block: "", position: 0 });
   const dirty = version > 0 && saved.current !== blocks;
+  const latestBlocks = useRef(blocks);
+  latestBlocks.current = blocks;
   function accept(v: Version) {
     point(0);
     saved.current = v.blocks;
@@ -353,7 +360,7 @@ function Editor({
           if (!active) return;
           set(v);
           if (p.version !== version) {
-            if (!dirty) accept(v.versions[0]);
+            if (!dirty && latestBlocks.current === saved.current) accept(v.versions[0]);
             else warn("Revision conflict. Compare versions.");
           }
         } else set((old) => old && { ...old, people: p.people });
@@ -373,7 +380,7 @@ function Editor({
   }, [start]);
   if (!detail || !blocks.length) return <p>Opening document…</p>;
   const latest = detail.versions[0],
-    edit = d.editable && !present,
+    edit = d.editable && !present && !witness,
     locked = dirty || saving || !!error;
   function patch(i: number, changes: Partial<Block>) {
     update(blocks.map((b, j) => (j === i ? { ...b, ...changes } : b)));
@@ -392,6 +399,10 @@ function Editor({
       await reload();
     });
   }
+  const visibleLinks = links.filter((l) => !d.shared || l.team);
+  const stale = blocks.filter(
+    (b) => b.evidence && !b.retained && !visibleLinks.find((l) => l.id === b.evidence)?.latest,
+  );
   const words = blocks
     .map((b) => b.prompt + " " + b.answer)
     .join(" ")
@@ -399,11 +410,28 @@ function Editor({
     .filter(Boolean).length;
   return (
     <>
-      <div className="bar noPrint">
+      <div className="bar noPrint deskActions">
         <button disabled={locked} onClick={close}>
           All documents
         </button>
-        <button onClick={() => mode(!present)}>{present ? "Return to desk" : "Rehearse"}</button>
+        <button
+          aria-pressed={witness}
+          onClick={() => {
+            viewWitness(!witness);
+            mode(false);
+            toggle(true);
+          }}
+        >
+          {witness ? "Exit witness view" : "Witness view"}
+        </button>
+        <button
+          onClick={() => {
+            viewWitness(false);
+            mode(!present);
+          }}
+        >
+          {present ? "Return to desk" : "Rehearse"}
+        </button>
         <button onClick={() => toggle(!show)}>{show ? "Hide answers" : "Show answers"}</button>
         <button
           disabled={!!start && !elapsed}
@@ -452,9 +480,29 @@ function Editor({
           </label>
         </div>
       </details>
-      <h3>{d.title}</h3>
-      {d.kind === "CROSS" && (
-        <details className="panel">
+      <h3 className="scriptTitle">{d.title}</h3>
+      <div className="onlyPrint">
+        {d.side} · {d.kind} · Revision {version} ·{" "}
+        {d.approved === version && !dirty ? "Approved" : "Draft"} · {layout}
+      </div>
+      {locked && <strong className="onlyPrint">Unsaved draft · check changes before using</strong>}
+      {stale.length > 0 && (
+        <div className="conflict">
+          <strong>
+            {stale.length} citation{stale.length === 1 ? "" : "s"} to review
+          </strong>
+          <button
+            className="noPrint"
+            onClick={() =>
+              document.getElementById("q-" + stale[0].id)?.scrollIntoView({ block: "center" })
+            }
+          >
+            Go to first
+          </button>
+        </div>
+      )}
+      {d.kind === "CROSS" && !witness && (
+        <details className="panel noPrint">
           <summary>Cross matrix</summary>
           {blocks.map((b, i) => (
             <div key={b.id}>
@@ -479,8 +527,8 @@ function Editor({
           ))}
         </details>
       )}
-      {compare > 0 && (
-        <article>
+      {compare > 0 && !witness && (
+        <article className="noPrint">
           <button onClick={() => choose(0)}>Close comparison</button>
           <div className="pair">
             {[detail.versions.find((v) => v.version === compare)?.blocks || [], blocks].map(
@@ -499,14 +547,14 @@ function Editor({
           </div>
         </article>
       )}
-      <small>
+      <small className="noPrint">
         {d.side} · {d.kind} · {words} words · ~{Math.ceil((words * 60) / pace)}s at {pace} wpm{" "}
         {d.target ? "· Target " + d.target + "s" : ""} ·{" "}
         {dirty ? "Unsaved changes" : saving ? "Saving…" : "Saved v" + version}{" "}
-        {d.approved === version ? "· Approved" : ""}
+        {d.approved === version && !dirty ? "· Approved" : ""}
       </small>
       {detail.people.map((p) => (
-        <small key={p.person}>
+        <small className="noPrint" key={p.person}>
           {name(p.person)} · section {blocks.findIndex((b) => b.id === p.block) + 1} · character{" "}
           {p.cursor_position}
         </small>
@@ -516,15 +564,24 @@ function Editor({
           {error}
           {latest.version !== version ? (
             <>
-              <h4>Latest saved copy</h4>
-              {latest.blocks.map((b) => (
-                <p key={b.id}>
-                  {b.section} {b.prompt} {b.answer} {b.notes} {b.objection} {b.yes} {b.no}
-                </p>
-              ))}
+              <MergeDraft
+                key={latest.version}
+                base={saved.current}
+                local={blocks}
+                remote={latest.blocks}
+                links={visibleLinks}
+                apply={(next) => {
+                  point(0);
+                  saved.current = latest.blocks;
+                  update(next);
+                  rev(latest.version);
+                  warn("");
+                }}
+              />
               <button onClick={() => accept(latest)}>Discard my edits and load latest</button>
               <button
                 onClick={() => {
+                  saved.current = latest.blocks;
                   rev(latest.version);
                   warn("");
                 }}
@@ -537,10 +594,15 @@ function Editor({
           )}
         </article>
       )}
-      <div className={present ? "flow" : "writingGrid"}>
+      <div
+        className={
+          (present || witness ? "flow" : "writingGrid") +
+          (witness ? " witnessMode" : present ? " presentation" : "")
+        }
+      >
         <section className="flow">
           {blocks.map((b, i) => {
-            const source = links.find((x) => x.id === b.evidence);
+            const source = visibleLinks.find((x) => x.id === b.evidence);
             return (
               <article
                 id={"q-" + b.id}
@@ -557,6 +619,7 @@ function Editor({
                   drag.current = -1;
                 }}
                 onFocus={() => point(i)}
+                onClick={() => point(i)}
               >
                 {edit ? (
                   <>
@@ -579,8 +642,18 @@ function Editor({
                         Move down
                       </button>
                       <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          update([...blocks.slice(0, i + 1), blank(), ...blocks.slice(i + 1)]);
+                          point(i + 1);
+                        }}
+                      >
+                        Insert below
+                      </button>
+                      <button
                         disabled={blocks.length === 1}
-                        onClick={() => {
+                        onClick={(e) => {
+                          e.stopPropagation();
                           update(blocks.filter((x) => x !== b));
                           point(0);
                         }}
@@ -588,10 +661,25 @@ function Editor({
                         Remove
                       </button>
                     </div>
+                    {show && (
+                      <button
+                        className="noPrint answerControl"
+                        aria-expanded={!hidden.includes(b.id)}
+                        onClick={() =>
+                          collapse(
+                            hidden.includes(b.id)
+                              ? hidden.filter((id) => id !== b.id)
+                              : [...hidden, b.id],
+                          )
+                        }
+                      >
+                        {hidden.includes(b.id) ? "Reveal answer" : "Collapse answer"}
+                      </button>
+                    )}
                     {(["section", "prompt", "answer", "objection", "yes", "no", "notes"] as const)
                       .filter(
                         (k) =>
-                          (show || k !== "answer") &&
+                          ((show && !hidden.includes(b.id)) || k !== "answer") &&
                           (d.kind === "CROSS" || !["yes", "no"].includes(k)),
                       )
                       .map((k) => (
@@ -623,29 +711,47 @@ function Editor({
                       {i + 1}. {b.prompt}
                     </strong>
                   </p>
-                  {show && <p className="answer">{b.answer}</p>}
+                  <p className={"answer " + (!show || hidden.includes(b.id) ? "onlyPrint" : "")}>
+                    {b.answer}
+                  </p>
                   <div className="annotations">
                     {b.yes && <p>Yes · {b.yes}</p>}
                     {b.no && <p>No · {b.no}</p>}
                     {b.objection && <p>Objection · {b.objection}</p>}
-                    <p>{b.notes}</p>
+                    {b.notes && <p>Notes · {b.notes}</p>}
                   </div>
                 </div>
-                {source && (
+                {b.evidence && !source && (
+                  <p className="conflict">
+                    Source unavailable. Check your access or choose a replacement.
+                  </p>
+                )}
+                {source && !witness && (
                   <blockquote>
                     {!source.latest && (
-                      <strong className="conflict">
-                        Check the current release before using this citation.
-                      </strong>
+                      <CitationReview
+                        key={source.id}
+                        source={source}
+                        pages={pages}
+                        links={visibleLinks}
+                        retained={b.retained}
+                        change={
+                          edit ? (id) => patch(i, { evidence: id, retained: false }) : undefined
+                        }
+                        keep={edit ? () => patch(i, { retained: true }) : undefined}
+                      />
                     )}
                     {source.quote}
                     <Passage link={source} />
                     <br />
-                    <button disabled={locked} onClick={source.jump}>
+                    <button className="sourceJump" disabled={locked} onClick={source.jump}>
                       {source.citation}
                     </button>
                     {edit && (
-                      <button className="noPrint" onClick={() => patch(i, { evidence: null })}>
+                      <button
+                        className="noPrint"
+                        onClick={() => patch(i, { evidence: null, retained: false })}
+                      >
                         Unlink
                       </button>
                     )}
@@ -666,7 +772,7 @@ function Editor({
             </button>
           )}
         </section>
-        {!present && (
+        {!present && !witness && (
           <aside className="flow noPrint">
             <EvidencePanel
               links={links}
@@ -674,7 +780,7 @@ function Editor({
               shared={d.shared}
               side={d.side}
               focus={focus}
-              attach={edit ? (id) => patch(focus, { evidence: id }) : undefined}
+              attach={edit ? (id) => patch(focus, { evidence: id, retained: false }) : undefined}
             />
             <details className="panel">
               <summary>Review · {detail.comments.length}</summary>
@@ -811,5 +917,147 @@ function Editor({
         )}
       </div>
     </>
+  );
+}
+
+// Field choices stay local until the editor confirms the combined revision.
+function MergeDraft({
+  base,
+  local,
+  remote,
+  apply,
+  links,
+}: {
+  base: Block[];
+  local: Block[];
+  remote: Block[];
+  apply: (b: Block[]) => void;
+  links: Context["links"];
+}) {
+  const [choices, set] = useState<Record<string, boolean>>({});
+  const fields = [
+    "section",
+    "prompt",
+    "answer",
+    "objection",
+    "notes",
+    "yes",
+    "no",
+    "evidence",
+  ] as const;
+  const row = (list: Block[], id: string) => list.find((b) => b.id === id);
+  const ids = (list: Block[]) => list.map((b) => b.id);
+  const original = ids(base).join(),
+    mine = ids(local).join(),
+    theirs = ids(remote).join();
+  const order = choices.order ?? mine === original;
+  const unique = Array.from(
+    new Set([...ids(order ? remote : local), ...ids(order ? local : remote)]),
+  );
+  const changes = [];
+  const next: Block[] = [];
+  const display = (b?: Block) =>
+    b
+      ? [
+          b.section,
+          b.prompt,
+          b.answer,
+          b.objection,
+          b.notes,
+          b.yes,
+          b.no,
+          links.find((l) => l.id === b.evidence)?.citation,
+        ]
+          .filter(Boolean)
+          .join(" · ")
+      : "Deleted";
+  function choice(key: string, title: string, a: string, b: string, useRemote: boolean) {
+    return (
+      <fieldset key={key}>
+        <legend>{title}</legend>
+        <div className="pair">
+          {[a, b].map((v, i) => (
+            <label key={i}>
+              <input
+                type="radio"
+                name={key}
+                checked={useRemote === !!i}
+                onChange={() => set({ ...choices, [key]: !!i })}
+              />
+              {i ? "Their edit" : "My edit"}
+              <p>{v || "Empty"}</p>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+    );
+  }
+  if (mine !== theirs && mine !== original && theirs !== original)
+    changes.push(
+      choice(
+        "order",
+        "Question order",
+        local.map((b) => b.prompt.slice(0, 32)).join(" → "),
+        remote.map((b) => b.prompt.slice(0, 32)).join(" → "),
+        order,
+      ),
+    );
+  for (const [index, id] of unique.entries()) {
+    const old = row(base, id),
+      a = row(local, id),
+      b = row(remote, id);
+    if (!a || !b) {
+      const use = choices[id] ?? (!old ? !!b : JSON.stringify(a) === JSON.stringify(old));
+      changes.push(
+        choice(
+          id,
+          "Question " + (index + 1),
+          a ? display(a) : old ? "Deleted" : "Not added",
+          b ? display(b) : old ? "Deleted" : "Not added",
+          use,
+        ),
+      );
+      const block = use ? b : a;
+      if (block) next.push(block);
+      continue;
+    }
+    const combined = { ...a };
+    for (const k of fields) {
+      const value = (q?: Block) =>
+        k === "evidence" ? JSON.stringify([q?.evidence, !!q?.retained]) : q?.[k];
+      if (value(a) === value(b)) continue;
+      const key = id + "/" + k,
+        use = choices[key] ?? value(a) === value(old);
+      const show = (q: Block) =>
+        k === "evidence"
+          ? (links.find((l) => l.id === q.evidence)?.citation || "No citation") +
+            (q.retained ? " · Retained" : "")
+          : q[k];
+      changes.push(choice(key, "Question " + (index + 1) + " · " + k, show(a), show(b), use));
+      if (use) {
+        if (k === "evidence") {
+          combined.evidence = b.evidence;
+          combined.retained = b.retained;
+        } else combined[k] = b[k];
+      }
+    }
+    next.push(combined);
+  }
+  return (
+    <div className="flow noPrint">
+      <h4>Review concurrent changes</h4>
+      <p>
+        Edits to different fields are preselected. Choose what to keep for each difference. New
+        questions missing from the selected order appear at the end.
+      </p>
+      {changes}
+      <button
+        className="primary"
+        disabled={!next.length || next.length > 500}
+        onClick={() => apply(next)}
+      >
+        Save combined revision
+      </button>
+    </div>
   );
 }

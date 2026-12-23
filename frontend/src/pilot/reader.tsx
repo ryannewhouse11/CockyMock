@@ -38,6 +38,7 @@ export function Reader({
   const [shared, setShared] = useState(true);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(true);
+  const [overlaps, showGroup] = useState<string[]>([]);
   const [focus, setFocus] = useState<Mark>();
   const [query, setQuery] = useState("");
   const [target, locate] = useState<number>(),
@@ -63,6 +64,7 @@ export function Reader({
     replace(undefined);
     original(0);
     tab("Reader");
+    showGroup([]);
     setPage(p);
     setFocus(h);
     setDraft(undefined);
@@ -125,6 +127,9 @@ export function Reader({
   useEffect(() => {
     void run(() => list());
   }, [base]);
+  const highlightForm = useRef<HTMLFormElement>(null);
+  const [anchor, position] = useState({ left: 0, top: 0 });
+  const [checked, check] = useState<string[]>([]);
   function select() {
     const sel = window.getSelection(),
       root = paper.current;
@@ -137,6 +142,13 @@ export function Reader({
     const start = pre.toString().length,
       end = start + range.toString().length;
     if (!page.text.slice(start, end).trim()) return;
+    const rect = range.getBoundingClientRect();
+    position({
+      left: Math.max(12, Math.min(rect.left, window.innerWidth - 365)) + window.scrollX,
+      top: window.scrollY + (rect.top > 170 ? rect.top - 64 : rect.bottom + 8),
+    });
+    if (draft?.start !== start || draft?.end !== end) check([]);
+    showGroup([]);
     setDraft({ start, end });
     setFocus(undefined);
     setError("");
@@ -187,6 +199,40 @@ export function Reader({
   let offset = 0;
   return (
     <>
+      {draft && view === "Reader" && !replacement && !pdf && (
+        <div
+          role="toolbar"
+          aria-label="Quick highlight"
+          className="quickHighlight noPrint"
+          style={anchor}
+        >
+          {tags.map((t) => (
+            <button
+              key={t}
+              aria-label={"Toggle " + t}
+              title={t}
+              aria-pressed={checked.includes(t.toUpperCase())}
+              onClick={() =>
+                highlightForm.current
+                  ?.querySelector<HTMLInputElement>('input[value="' + t.toUpperCase() + '"]')
+                  ?.click()
+              }
+            >
+              <i className={t.toUpperCase()} />
+            </button>
+          ))}
+          <button onClick={() => highlightForm.current?.querySelector("textarea")?.focus()}>
+            Note
+          </button>
+          <button
+            className="primary"
+            disabled={busy || !checked.length}
+            onClick={() => highlightForm.current?.requestSubmit()}
+          >
+            Save
+          </button>
+        </div>
+      )}
       {error && <p role="alert">{error}</p>}
       {work.notice}
       {["Exams", "Writing", "Training", "Strategy", "Competition"].includes(view) && (
@@ -264,14 +310,24 @@ export function Reader({
                 </select>
               )}
               <label>
-                <input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} />{" "}
+                <input
+                  type="checkbox"
+                  checked={mine}
+                  onChange={(e) => {
+                    showGroup([]);
+                    setMine(e.target.checked);
+                  }}
+                />{" "}
                 Personal
               </label>
               <label>
                 <input
                   type="checkbox"
                   checked={shared}
-                  onChange={(e) => setShared(e.target.checked)}
+                  onChange={(e) => {
+                    showGroup([]);
+                    setShared(e.target.checked);
+                  }}
                 />{" "}
                 Team
               </label>
@@ -518,13 +574,74 @@ export function Reader({
                                 }
                               >
                                 {points.slice(0, -1).map((p, i) => {
-                                  const h = shown.find((m) => m.start <= p && p < m.end);
+                                  const covering = shown.filter((m) => m.start <= p && p < m.end);
+                                  const h = covering[0];
+                                  const colors = Array.from(
+                                    new Set(covering.flatMap((m) => m.categories)),
+                                  ).map(
+                                    (c) =>
+                                      (
+                                        {
+                                          HELPFUL: "#c9edd6",
+                                          DAMAGING: "#ffa9aa",
+                                          BIAS: "#ffcb91",
+                                          NEUTRAL: "#fff29f",
+                                        } as Record<string, string>
+                                      )[c] || "#c0e1fa",
+                                  );
                                   const selected = active && active.start <= p && p < active.end;
                                   return (
                                     <span
                                       key={p}
                                       data-offset={p}
                                       className={selected ? "selected" : h?.categories[0]}
+                                      style={
+                                        !selected && colors.length > 1
+                                          ? {
+                                              backgroundImage:
+                                                "linear-gradient(" +
+                                                colors
+                                                  .map(
+                                                    (c, i) =>
+                                                      c +
+                                                      " " +
+                                                      (100 * i) / colors.length +
+                                                      "% " +
+                                                      (100 * (i + 1)) / colors.length +
+                                                      "%",
+                                                  )
+                                                  .join(",") +
+                                                ")",
+                                            }
+                                          : undefined
+                                      }
+                                      role={h ? "button" : undefined}
+                                      tabIndex={h ? 0 : undefined}
+                                      title={
+                                        h
+                                          ? covering.length +
+                                            " highlight(s) · " +
+                                            covering.flatMap((m) => m.categories).join(", ")
+                                          : undefined
+                                      }
+                                      onKeyDown={(e) => {
+                                        if (h && (e.key === "Enter" || e.key === " ")) {
+                                          e.preventDefault();
+                                          e.currentTarget.click();
+                                        }
+                                      }}
+                                      onClick={() => {
+                                        if (!h || !window.getSelection()?.isCollapsed) return;
+                                        setDraft(undefined);
+                                        setQuery("");
+                                        setFocus(h);
+                                        showGroup(covering.map((m) => m.id));
+                                        requestAnimationFrame(() =>
+                                          document
+                                            .getElementById("note-" + h.id)
+                                            ?.scrollIntoView({ block: "nearest" }),
+                                        );
+                                      }}
                                     >
                                       {page.text.slice(p, points[i + 1])}
                                     </span>
@@ -579,6 +696,15 @@ export function Reader({
                       </section>
                     ) : draft ? (
                       <form
+                        ref={highlightForm}
+                        onChange={() => {
+                          if (highlightForm.current)
+                            check(
+                              new FormData(highlightForm.current).getAll("category").map(String),
+                            );
+                        }}
+                        className="selectionBar"
+                        aria-label="Highlight selection"
                         key={draft.start + "-" + draft.end}
                         onSubmit={(e) => {
                           e.preventDefault();
@@ -589,6 +715,7 @@ export function Reader({
                             return;
                           }
                           void run(async () => {
+                            const previous = window.scrollY;
                             await api(path + "/highlights", {
                               ...draft,
                               categories,
@@ -597,7 +724,9 @@ export function Reader({
                             });
                             setMine(true);
                             setQuery("");
+                            window.getSelection()?.removeAllRanges();
                             await load(page.source.id);
+                            requestAnimationFrame(() => window.scrollTo(0, previous));
                           });
                         }}
                       >
@@ -653,7 +782,18 @@ export function Reader({
                             onChange={(e) => setQuery(e.target.value)}
                           />
                         </label>
+                        {overlaps.length > 0 && (
+                          <button
+                            onClick={() => {
+                              showGroup([]);
+                              setFocus(undefined);
+                            }}
+                          >
+                            Show all highlights
+                          </button>
+                        )}
                         {shown
+                          .filter((h) => !overlaps.length || overlaps.includes(h.id))
                           .filter((h) =>
                             [h.quote, h.note, h.perspective, ...h.categories]
                               .join(" ")
@@ -661,7 +801,7 @@ export function Reader({
                               .includes(query.toLowerCase()),
                           )
                           .map((h) => (
-                            <section className="note" key={h.id}>
+                            <section id={"note-" + h.id} className="note" key={h.id}>
                               <small>
                                 {title(h.visibility)} · {title(h.perspective)}
                               </small>
