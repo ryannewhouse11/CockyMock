@@ -6,9 +6,22 @@ const title = (s: string) => s[0] + s.slice(1).toLowerCase();
 import { Board, Links, cite, current, lineAt, type Entry } from "./board";
 import { Packet } from "./packet";
 import { Original } from "./original";
-export function Reader({ team, captain }: { team: string; captain: boolean }) {
+import { Dashboard } from "./dashboard";
+export function Reader({
+  team,
+  captain,
+  view,
+  tab,
+  name,
+}: {
+  team: string;
+  captain: boolean;
+  view: string;
+  tab: (v: string) => void;
+  name: string;
+}) {
   const base = "workspace/" + team + "/sources";
-  const [view, tab] = useState("Reader");
+
   const [format, formatAs] = useState("Lines");
   const [pages, library] = useState<Page[]>([]);
   const [entries, records] = useState<Entry[]>([]);
@@ -65,7 +78,10 @@ export function Reader({ team, captain }: { team: string; captain: boolean }) {
     records(data);
     setSources(items.map((p) => p.source));
     const p = items.find((x) => x.source.id === id) ?? items[0];
-    if (p) open(p);
+    if (p) {
+      if (id) open(p);
+      else setPage(p);
+    }
   }
   const list = load;
   const [replacement, replace] = useState<Mark>();
@@ -145,422 +161,497 @@ export function Reader({ team, captain }: { team: string; captain: boolean }) {
       ?.querySelector('[data-offset="' + h.start + '"]')
       ?.scrollIntoView({ block: "center" });
   }
+  const [collection, setCollection] = useState("PACKET");
+  function upload(target?: string) {
+    if (target) setCollection(target);
+    tab("Reader");
+    requestAnimationFrame(() => {
+      const panel = document.querySelector<HTMLDetailsElement>("details.upload");
+      if (panel) {
+        panel.open = true;
+        panel.scrollIntoView({ block: "start" });
+        panel.querySelector("select")?.focus({ preventScroll: true });
+      }
+    });
+  }
   let offset = 0;
   return (
     <>
       {error && <p role="alert">{error}</p>}
-      {page && (
-        <nav className="bar tabs">
-          {["Reader", "Overview", "Compare", "Changes", "Exams", "Questions"].map((t) => (
-            <button key={t} aria-pressed={t === view} onClick={() => tab(t)}>
-              {t}
-            </button>
-          ))}
-        </nav>
-      )}
-      <div className="bar tools">
-        <label>
-          Citations
-          <select value={format} onChange={(e) => formatAs(e.target.value)}>
-            <option>Lines</option>
-            <option>Pages</option>
-            <option>Both</option>
-          </select>
-        </label>
-        {sources.length > 0 && (
-          <select
-            aria-label="Witness and release"
-            disabled={busy}
-            value={page?.source.id ?? ""}
-            onChange={(e) => {
-              const id = e.target.value;
-              setQuery("");
-              open(pages.find((x) => x.source.id === id)!);
-            }}
-          >
-            {sources.map((s) => (
-              <option value={s.id} key={s.id}>
-                {s.title} · {s.release} · p. {s.page}
-              </option>
-            ))}
-          </select>
-        )}
-        <label>
-          <input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} />{" "}
-          Personal
-        </label>
-        <label>
-          <input type="checkbox" checked={shared} onChange={(e) => setShared(e.target.checked)} />{" "}
-          Team
-        </label>
-      </div>
-      {view !== "Reader" && page ? (
-        <Board
-          key={view}
-          {...{ view, pages, page, entries, save, captain, open, mine, shared, format, carry }}
-        />
+      {view === "Team" ? null : view === "Home" ? (
+        <Dashboard {...{ pages, entries, captain, open, tab, busy, name }} upload={upload} />
       ) : (
         <>
-          {captain && <Packet {...{ base, sources, done: list }} />}
-          {captain && (
-            <details ref={editor} className="upload">
-              <summary>Add a numbered source page</summary>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const form = e.currentTarget,
-                    data = Object.fromEntries(new FormData(form));
-                  void run(async () => {
-                    const id = await api<string>(base, {
-                      ...data,
-                      page: Number(data.page),
-                      firstLine: Number(data.firstLine),
-                      document: data.document || null,
-                    });
-                    await list(id);
-                    form.reset();
-                    setQuery("");
-                    if (editor.current) editor.current.open = false;
-                  });
-                }}
-              >
-                <label>
-                  Source
-                  <select name="document">
-                    <option value="">New document</option>
-                    {Array.from(
-                      new Map(
-                        sources
-                          .filter((s) => s.series === "MANUAL")
-                          .map((s) => [s.document, s.title]),
-                      ),
-                    ).map(([id, t]) => (
-                      <option key={id} value={id}>
-                        New revision of {t}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <div className="pair">
-                  <label>
-                    Witness or document
-                    <input name="title" required maxLength={160} />
-                  </label>
-                  <label>
-                    Release name
-                    <input name="release" required maxLength={60} />
-                  </label>
-                  <label>
-                    Packet page
-                    <input type="number" name="page" min="1" defaultValue="1" required />
-                  </label>
-                  <label>
-                    First line
-                    <input type="number" name="firstLine" min="1" defaultValue="1" required />
-                  </label>
-                </div>
-                <label>
-                  Source text · one original line per row, without numbering
-                  <textarea rows={8} required name="text" maxLength={200000} />
-                </label>
-                <button disabled={busy} className="primary">
-                  Save source for team
-                </button>
-              </form>
-            </details>
+          {["Reader", "Overview", "Compare", "Changes"].includes(view) && (
+            <>
+              <div className="welcome">
+                <h1>Case room</h1>
+                {captain && (
+                  <button className="primary" onClick={() => upload()}>
+                    Add material
+                  </button>
+                )}
+              </div>
+              <nav className="bar tabs" aria-label="Case analysis">
+                {["Reader", "Overview", "Compare", "Changes"].map((t) => (
+                  <button key={t} aria-pressed={t === view} onClick={() => tab(t)}>
+                    {t}
+                  </button>
+                ))}
+              </nav>
+            </>
           )}
-          {!page ? (
-            <p>
-              {busy
-                ? "Opening sources…"
-                : "No sources yet. A captain can add a numbered witness statement here."}
-            </p>
+          {page && view !== "Questions" && (
+            <div className="bar tools">
+              <label>
+                Citations
+                <select value={format} onChange={(e) => formatAs(e.target.value)}>
+                  <option>Lines</option>
+                  <option>Pages</option>
+                  <option>Both</option>
+                </select>
+              </label>
+              {sources.length > 0 && (
+                <select
+                  aria-label="Witness and release"
+                  disabled={busy}
+                  value={page?.source.id ?? ""}
+                  onChange={(e) => {
+                    const id = e.target.value;
+                    setQuery("");
+                    open(pages.find((x) => x.source.id === id)!);
+                  }}
+                >
+                  {sources.map((s) => (
+                    <option value={s.id} key={s.id}>
+                      {s.title} · {s.release} · p. {s.page}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <label>
+                <input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} />{" "}
+                Personal
+              </label>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={shared}
+                  onChange={(e) => setShared(e.target.checked)}
+                />{" "}
+                Team
+              </label>
+            </div>
+          )}
+          {!page && ["Overview", "Changes"].includes(view) && (
+            <article className="empty">
+              <h2>{view}</h2>
+              <p>
+                {view === "Overview"
+                  ? "Your witness summaries will appear here after the first source is added."
+                  : "Compare releases here after a captain publishes a revised packet."}
+              </p>
+              <button onClick={() => tab("Reader")}>Open reader</button>
+            </article>
+          )}
+          {view !== "Reader" ? (
+            !page && ["Overview", "Changes"].includes(view) ? null : (
+              <Board
+                key={view}
+                {...{
+                  view,
+                  pages,
+                  page,
+                  entries,
+                  save,
+                  captain,
+                  open,
+                  mine,
+                  shared,
+                  format,
+                  carry,
+                }}
+              />
+            )
           ) : (
-            <div className="workspace" aria-busy={busy}>
-              <article>
-                <small>
-                  {page.source.release} · Packet page {page.source.page}
-                </small>
-                <h2>{page.source.title}</h2>
-                {!current(page, pages) && (
-                  <p role="alert">Earlier release · check Changes before citing.</p>
-                )}
-                {page.source.series !== "MANUAL" && (
-                  <div className="bar">
-                    <button
-                      onClick={() => {
-                        const n =
-                          focus?.start ??
-                          Number(
-                            Array.from(
-                              paper.current?.querySelectorAll<HTMLElement>("[data-offset]") ?? [],
-                            ).find((el) => el.getBoundingClientRect().top > 80)?.dataset.offset ??
-                              0,
-                          );
-                        original(
-                          pdf
-                            ? 0
-                            : +lineAt(page, page.text.slice(0, n).split("\n").length - 1).split(
-                                ":",
-                              )[0],
-                        );
-                      }}
-                    >
-                      {pdf ? "Formatted reader" : "Original PDF"}
-                    </button>
-                    {pdf > 0 && (
-                      <select
-                        aria-label="PDF page"
-                        value={pdf}
-                        onChange={(e) => original(+e.target.value)}
-                      >
-                        {Array.from(
-                          new Set(page.source.numbering.split(",").map((x) => x.split(":")[0])),
-                        ).map((n) => (
-                          <option value={n} key={n}>
-                            Page {n}
-                          </option>
-                        ))}
-                      </select>
-                    )}
-                  </div>
-                )}
-                {pdf > 0 ? (
-                  <Original url={"/api/v1/" + path + "/pdf"} page={page} marks={shown} at={pdf} />
-                ) : (
-                  <>
-                    <p>Select a passage to add a private highlight.</p>
-                    <div
-                      className="paper"
-                      ref={paper}
-                      tabIndex={0}
-                      onMouseUp={select}
-                      onKeyUp={select}
-                      onTouchEnd={() => requestAnimationFrame(select)}
-                    >
-                      {page.text.split("\n").map((line, n) => {
-                        const start = offset,
-                          end = start + line.length;
-                        offset = end + 1;
-                        const points = [
-                          ...new Set([
-                            start,
-                            end,
-                            ...shown.flatMap((h) => [h.start, h.end]),
-                            ...(active ? [active.start, active.end] : []),
-                          ]),
-                        ]
-                          .filter((p) => p >= start && p <= end)
-                          .sort((a, b) => a - b);
-                        return (
-                          <span
-                            key={start}
-                            className="line"
-                            data-number={
-                              page.source.numbering ? lineAt(page, n) : page.source.firstLine + n
-                            }
-                          >
-                            {points.slice(0, -1).map((p, i) => {
-                              const h = shown.find((m) => m.start <= p && p < m.end);
-                              const selected = active && active.start <= p && p < active.end;
-                              return (
-                                <span
-                                  key={p}
-                                  data-offset={p}
-                                  className={selected ? "selected" : h?.categories[0]}
-                                >
-                                  {page.text.slice(p, points[i + 1])}
-                                </span>
-                              );
-                            })}
-                            {end < page.text.length ? "\n" : ""}
-                          </span>
-                        );
-                      })}
-                    </div>
-                    <button onClick={select}>Highlight selection</button>
-                  </>
-                )}
-              </article>
-              <aside>
-                {replacement ? (
-                  <section>
-                    <h2>Replace citation</h2>
-                    <blockquote>{replacement.quote}</blockquote>
-                    <p>Select its replacement in this release. The earlier note stays intact.</p>
-                    {draft && (
-                      <>
-                        <blockquote>{page.text.slice(draft.start, draft.end)}</blockquote>
-                        <button
-                          disabled={busy}
-                          onClick={() =>
-                            void run(async () => {
-                              await api(path + "/replace", {
-                                ...draft,
-                                original: replacement.id,
-                                version: replacement.version,
-                              });
-                              await load(page.source.id);
-                            })
-                          }
-                        >
-                          Copy {replacement.visibility === "TEAM" ? "team" : "private"} note and
-                          links here
-                        </button>
-                      </>
-                    )}
-                    <button
-                      onClick={() => {
-                        replace(undefined);
-                        setDraft(undefined);
-                      }}
-                    >
-                      Cancel
-                    </button>
-                  </section>
-                ) : draft ? (
+            <>
+              {captain && <Packet initial={collection} {...{ base, sources, done: list }} />}
+              {captain && (
+                <details ref={editor} className="upload">
+                  <summary>Add a numbered source page</summary>
                   <form
-                    key={draft.start + "-" + draft.end}
                     onSubmit={(e) => {
                       e.preventDefault();
-                      const data = new FormData(e.currentTarget),
-                        categories = data.getAll("category");
-                      if (!categories.length) {
-                        setError("Choose at least one category.");
-                        return;
-                      }
+                      const form = e.currentTarget,
+                        data = Object.fromEntries(new FormData(form));
                       void run(async () => {
-                        await api(path + "/highlights", {
-                          ...draft,
-                          categories,
-                          perspective: data.get("side"),
-                          note: data.get("note"),
+                        const id = await api<string>(base, {
+                          ...data,
+                          page: Number(data.page),
+                          firstLine: Number(data.firstLine),
+                          document: data.document || null,
                         });
-                        setMine(true);
+                        await list(id);
+                        form.reset();
                         setQuery("");
-                        await load(page.source.id);
+                        if (editor.current) editor.current.open = false;
                       });
                     }}
                   >
-                    <small>{lines(page, draft.start, draft.end)} · Private</small>
-                    <blockquote>{page.text.slice(draft.start, draft.end)}</blockquote>
-                    <fieldset>
-                      <legend>Categories</legend>
-                      {[
-                        ...tags,
-                        ...entries.filter((e) => e.kind === "TAG").map((e) => e.title),
-                      ].map((t) => (
-                        <label className="tag" key={t}>
-                          <input
-                            name="category"
-                            type="checkbox"
-                            value={tags.includes(t) ? t.toUpperCase() : t}
-                          />
-                          <i className={t.toUpperCase()} />
-                          {t}
-                        </label>
-                      ))}
-                    </fieldset>
                     <label>
-                      Perspective
-                      <select name="side">
-                        <option value="PLAINTIFF">Plaintiff</option>
-                        <option value="DEFENSE">Defense</option>
+                      Source
+                      <select name="document">
+                        <option value="">New document</option>
+                        {Array.from(
+                          new Map(
+                            sources
+                              .filter((s) => s.series === "MANUAL")
+                              .map((s) => [s.document, s.title]),
+                          ),
+                        ).map(([id, t]) => (
+                          <option key={id} value={id}>
+                            New revision of {t}
+                          </option>
+                        ))}
                       </select>
                     </label>
-                    <label>
-                      Note (optional)
-                      <textarea name="note" maxLength={4000} />
-                    </label>
-                    <div className="bar">
-                      <button className="primary" disabled={busy}>
-                        Save privately
-                      </button>
-                      <button type="button" onClick={() => setDraft(undefined)}>
-                        Cancel
-                      </button>
+                    <div className="pair">
+                      <label>
+                        Witness or document
+                        <input name="title" required maxLength={160} />
+                      </label>
+                      <label>
+                        Release name
+                        <input name="release" required maxLength={60} />
+                      </label>
+                      <label>
+                        Packet page
+                        <input type="number" name="page" min="1" defaultValue="1" required />
+                      </label>
+                      <label>
+                        First line
+                        <input type="number" name="firstLine" min="1" defaultValue="1" required />
+                      </label>
                     </div>
-                  </form>
-                ) : (
-                  <>
-                    <h2>
-                      Highlights <small>{shown.length}</small>
-                    </h2>
                     <label>
-                      Find a quote, tag or note
-                      <input
-                        type="search"
-                        value={query}
-                        onChange={(e) => setQuery(e.target.value)}
-                      />
+                      Source text · one original line per row, without numbering
+                      <textarea rows={8} required name="text" maxLength={200000} />
                     </label>
-                    {shown
-                      .filter((h) =>
-                        [h.quote, h.note, h.perspective, ...h.categories]
-                          .join(" ")
-                          .toLowerCase()
-                          .includes(query.toLowerCase()),
-                      )
-                      .map((h) => (
-                        <section className="note" key={h.id}>
-                          <small>
-                            {title(h.visibility)} · {title(h.perspective)}
-                          </small>
-                          <button className="jump" onClick={() => jump(h)}>
-                            {lines(page, h.start, h.end)} · {h.categories.map(title).join(", ")}
-                          </button>
-                          <blockquote>{h.quote}</blockquote>
-                          <small>{h.byline}</small>
-                          {h.note && <p>{h.note}</p>}
-                          <Links {...{ h, entries, captain, save, pages, open }} />
-                          {(h.visibility === "PRIVATE" || (captain && h.visibility === "TEAM")) && (
-                            <details key={h.version}>
-                              <summary>Edit note</summary>
-                              <form
-                                onSubmit={(e) => {
-                                  e.preventDefault();
-                                  void action(h, "note", {
-                                    version: h.version,
-                                    note: new FormData(e.currentTarget).get("note"),
+                    <button disabled={busy} className="primary">
+                      Save source for team
+                    </button>
+                  </form>
+                </details>
+              )}
+              {!page ? (
+                <p>
+                  {busy
+                    ? "Opening sources…"
+                    : "No sources yet. A captain can import a PDF or add a numbered witness statement."}
+                </p>
+              ) : (
+                <div className="workspace" aria-busy={busy}>
+                  <article>
+                    <small>
+                      {page.source.release} · Packet page {page.source.page}
+                    </small>
+                    <h2>{page.source.title}</h2>
+                    {!current(page, pages) && (
+                      <p role="alert">Earlier release · check Changes before citing.</p>
+                    )}
+                    {page.source.series !== "MANUAL" && (
+                      <div className="bar">
+                        <button
+                          onClick={() => {
+                            const n =
+                              focus?.start ??
+                              Number(
+                                Array.from(
+                                  paper.current?.querySelectorAll<HTMLElement>("[data-offset]") ??
+                                    [],
+                                ).find((el) => el.getBoundingClientRect().top > 80)?.dataset
+                                  .offset ?? 0,
+                              );
+                            original(
+                              pdf
+                                ? 0
+                                : +lineAt(page, page.text.slice(0, n).split("\n").length - 1).split(
+                                    ":",
+                                  )[0],
+                            );
+                          }}
+                        >
+                          {pdf ? "Formatted reader" : "Original PDF"}
+                        </button>
+                        {pdf > 0 && (
+                          <select
+                            aria-label="PDF page"
+                            value={pdf}
+                            onChange={(e) => original(+e.target.value)}
+                          >
+                            {Array.from(
+                              new Set(page.source.numbering.split(",").map((x) => x.split(":")[0])),
+                            ).map((n) => (
+                              <option value={n} key={n}>
+                                Page {n}
+                              </option>
+                            ))}
+                          </select>
+                        )}
+                      </div>
+                    )}
+                    {pdf > 0 ? (
+                      <Original
+                        url={"/api/v1/" + path + "/pdf"}
+                        page={page}
+                        marks={shown}
+                        at={pdf}
+                      />
+                    ) : (
+                      <>
+                        <p>Select a passage to add a private highlight.</p>
+                        <div
+                          className="paper"
+                          ref={paper}
+                          tabIndex={0}
+                          onMouseUp={select}
+                          onKeyUp={select}
+                          onTouchEnd={() => requestAnimationFrame(select)}
+                        >
+                          {page.text.split("\n").map((line, n) => {
+                            const start = offset,
+                              end = start + line.length;
+                            offset = end + 1;
+                            const points = [
+                              ...new Set([
+                                start,
+                                end,
+                                ...shown.flatMap((h) => [h.start, h.end]),
+                                ...(active ? [active.start, active.end] : []),
+                              ]),
+                            ]
+                              .filter((p) => p >= start && p <= end)
+                              .sort((a, b) => a - b);
+                            return (
+                              <span
+                                key={start}
+                                className="line"
+                                data-number={
+                                  page.source.numbering
+                                    ? lineAt(page, n)
+                                    : page.source.firstLine + n
+                                }
+                              >
+                                {points.slice(0, -1).map((p, i) => {
+                                  const h = shown.find((m) => m.start <= p && p < m.end);
+                                  const selected = active && active.start <= p && p < active.end;
+                                  return (
+                                    <span
+                                      key={p}
+                                      data-offset={p}
+                                      className={selected ? "selected" : h?.categories[0]}
+                                    >
+                                      {page.text.slice(p, points[i + 1])}
+                                    </span>
+                                  );
+                                })}
+                                {end < page.text.length ? "\n" : ""}
+                              </span>
+                            );
+                          })}
+                        </div>
+                        <button onClick={select}>Highlight selection</button>
+                      </>
+                    )}
+                  </article>
+                  <aside>
+                    {replacement ? (
+                      <section>
+                        <h2>Replace citation</h2>
+                        <blockquote>{replacement.quote}</blockquote>
+                        <p>
+                          Select its replacement in this release. The earlier note stays intact.
+                        </p>
+                        {draft && (
+                          <>
+                            <blockquote>{page.text.slice(draft.start, draft.end)}</blockquote>
+                            <button
+                              disabled={busy}
+                              onClick={() =>
+                                void run(async () => {
+                                  await api(path + "/replace", {
+                                    ...draft,
+                                    original: replacement.id,
+                                    version: replacement.version,
                                   });
-                                }}
-                              >
-                                <label>
-                                  Note
-                                  <textarea name="note" maxLength={4000} defaultValue={h.note} />
-                                </label>
-                                <button disabled={busy}>Save changes</button>
-                              </form>
-                            </details>
-                          )}
-                          {h.visibility === "PRIVATE" && !h.submitted && (
-                            <button disabled={busy} onClick={() => action(h, "submit")}>
-                              Submit for team review
+                                  await load(page.source.id);
+                                })
+                              }
+                            >
+                              Copy {replacement.visibility === "TEAM" ? "team" : "private"} note and
+                              links here
                             </button>
-                          )}
-                          {captain && h.visibility === "PENDING" && (
-                            <div className="bar">
-                              <button
-                                disabled={busy}
-                                className="primary"
-                                onClick={() => action(h, "review", { approve: true })}
-                              >
-                                Approve
+                          </>
+                        )}
+                        <button
+                          onClick={() => {
+                            replace(undefined);
+                            setDraft(undefined);
+                          }}
+                        >
+                          Cancel
+                        </button>
+                      </section>
+                    ) : draft ? (
+                      <form
+                        key={draft.start + "-" + draft.end}
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          const data = new FormData(e.currentTarget),
+                            categories = data.getAll("category");
+                          if (!categories.length) {
+                            setError("Choose at least one category.");
+                            return;
+                          }
+                          void run(async () => {
+                            await api(path + "/highlights", {
+                              ...draft,
+                              categories,
+                              perspective: data.get("side"),
+                              note: data.get("note"),
+                            });
+                            setMine(true);
+                            setQuery("");
+                            await load(page.source.id);
+                          });
+                        }}
+                      >
+                        <small>{lines(page, draft.start, draft.end)} · Private</small>
+                        <blockquote>{page.text.slice(draft.start, draft.end)}</blockquote>
+                        <fieldset>
+                          <legend>Categories</legend>
+                          {[
+                            ...tags,
+                            ...entries.filter((e) => e.kind === "TAG").map((e) => e.title),
+                          ].map((t) => (
+                            <label className="tag" key={t}>
+                              <input
+                                name="category"
+                                type="checkbox"
+                                value={tags.includes(t) ? t.toUpperCase() : t}
+                              />
+                              <i className={t.toUpperCase()} />
+                              {t}
+                            </label>
+                          ))}
+                        </fieldset>
+                        <label>
+                          Perspective
+                          <select name="side">
+                            <option value="PLAINTIFF">Plaintiff</option>
+                            <option value="DEFENSE">Defense</option>
+                          </select>
+                        </label>
+                        <label>
+                          Note (optional)
+                          <textarea name="note" maxLength={4000} />
+                        </label>
+                        <div className="bar">
+                          <button className="primary" disabled={busy}>
+                            Save privately
+                          </button>
+                          <button type="button" onClick={() => setDraft(undefined)}>
+                            Cancel
+                          </button>
+                        </div>
+                      </form>
+                    ) : (
+                      <>
+                        <h2>
+                          Highlights <small>{shown.length}</small>
+                        </h2>
+                        <label>
+                          Find a quote, tag or note
+                          <input
+                            type="search"
+                            value={query}
+                            onChange={(e) => setQuery(e.target.value)}
+                          />
+                        </label>
+                        {shown
+                          .filter((h) =>
+                            [h.quote, h.note, h.perspective, ...h.categories]
+                              .join(" ")
+                              .toLowerCase()
+                              .includes(query.toLowerCase()),
+                          )
+                          .map((h) => (
+                            <section className="note" key={h.id}>
+                              <small>
+                                {title(h.visibility)} · {title(h.perspective)}
+                              </small>
+                              <button className="jump" onClick={() => jump(h)}>
+                                {lines(page, h.start, h.end)} · {h.categories.map(title).join(", ")}
                               </button>
-                              <button
-                                disabled={busy}
-                                onClick={() => action(h, "review", { approve: false })}
-                              >
-                                Decline
-                              </button>
-                            </div>
-                          )}
-                        </section>
-                      ))}
-                  </>
-                )}
-              </aside>
-            </div>
+                              <blockquote>{h.quote}</blockquote>
+                              <small>{h.byline}</small>
+                              {h.note && <p>{h.note}</p>}
+                              <Links {...{ h, entries, captain, save, pages, open }} />
+                              {(h.visibility === "PRIVATE" ||
+                                (captain && h.visibility === "TEAM")) && (
+                                <details key={h.version}>
+                                  <summary>Edit note</summary>
+                                  <form
+                                    onSubmit={(e) => {
+                                      e.preventDefault();
+                                      void action(h, "note", {
+                                        version: h.version,
+                                        note: new FormData(e.currentTarget).get("note"),
+                                      });
+                                    }}
+                                  >
+                                    <label>
+                                      Note
+                                      <textarea
+                                        name="note"
+                                        maxLength={4000}
+                                        defaultValue={h.note}
+                                      />
+                                    </label>
+                                    <button disabled={busy}>Save changes</button>
+                                  </form>
+                                </details>
+                              )}
+                              {h.visibility === "PRIVATE" && !h.submitted && (
+                                <button disabled={busy} onClick={() => action(h, "submit")}>
+                                  Submit for team review
+                                </button>
+                              )}
+                              {captain && h.visibility === "PENDING" && (
+                                <div className="bar">
+                                  <button
+                                    disabled={busy}
+                                    className="primary"
+                                    onClick={() => action(h, "review", { approve: true })}
+                                  >
+                                    Approve
+                                  </button>
+                                  <button
+                                    disabled={busy}
+                                    onClick={() => action(h, "review", { approve: false })}
+                                  >
+                                    Decline
+                                  </button>
+                                </div>
+                              )}
+                            </section>
+                          ))}
+                      </>
+                    )}
+                  </aside>
+                </div>
+              )}
+            </>
           )}
         </>
       )}

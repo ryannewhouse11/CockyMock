@@ -262,7 +262,7 @@ export function Board({
   view: string;
   carry: (p: Page, h: Mark, start?: number, d?: Entry) => void;
   pages: Page[];
-  page: Page;
+  page?: Page;
   entries: Entry[];
   save: Save;
   captain: boolean;
@@ -704,7 +704,7 @@ export function Board({
                 name="title"
                 required
                 maxLength={260}
-                defaultValue={exam?.title ?? page.source.title}
+                defaultValue={exam?.title ?? page?.source.title ?? ""}
               />
             </label>
             <label>

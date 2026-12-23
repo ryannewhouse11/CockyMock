@@ -15,3 +15,9 @@ The hosted pilot uses the React entry point in frontend/pilot. Build it with `pn
 Use the isolated PostgreSQL integration suite and both frontend builds. Test with fictional testimony only. The original PDF overlay approximates line coverage. The formatted reader stores exact character ranges. Verify physically printed citations before competition. Pilot exams cover private questions with a linked passage. Collaborative script editing, timing and tournament preparation are separate milestones.
 
 Check storage with a fictional PDF in a dedicated test workspace before uploading licensed material. Never add team documents or production secrets to Git.
+
+## Workspace update
+
+Sign-in uses a single request, a 60-second resend countdown and a separate confirmation after opening a link. Home, Case room, Exams, Questions and Team use authenticated data. The first source is optional for drafting questions, captain setup and viewing the navigation. Dashboard collection rows open the appropriate upload form. Preserve the browser demo separately.
+
+The hosted Docker build includes the original Block C and team photograph plus locally hosted Inter and Lora. Verify the signed-out page, onboarding, empty and populated dashboards, PDF download and the moved-citation path. The browser test used isolated fixtures and a local object store. No live member data was used in testing.
