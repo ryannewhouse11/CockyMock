@@ -77,9 +77,12 @@ class CaseController {
         try(var in=file.getInputStream()) {
             require(Arrays.equals(in.readNBytes(5),new byte[]{37,80,68,70,45}));
         }
-        try(var in=file.getInputStream()) {
-            files.upload(new PrivateFiles.Version(team,revision),software.amazon.awssdk.core.sync.RequestBody.fromInputStream(in,file.getSize()));
-        }
+        // Signing and retries need fresh streams, including for disk-backed multipart files.
+        files.upload(new PrivateFiles.Version(team,revision),
+                software.amazon.awssdk.core.sync.RequestBody.fromContentProvider(()->{
+                    try { return file.getInputStream(); }
+                    catch(IOException ex) { throw new java.io.UncheckedIOException(ex); }
+                },file.getSize(),"application/octet-stream"));
         db.update("UPDATE packet_releases SET file_id=? WHERE team_id=? AND series=? AND release=?",
                 revision,team,packet.series().name(),packet.release().strip());
         return first;
