@@ -1,10 +1,9 @@
-# API only. The browser-storage prototype is not a deployable sign-in page.
+# Only the authenticated pilot build is packaged. Exclude the browser-storage demo.
 services:
   - type: web
     name: cockymock-api
     runtime: docker
-    rootDir: backend
-    dockerfilePath: ./Dockerfile
+    dockerfilePath: ./backend/Dockerfile
     dockerContext: .
     region: virginia
     plan: free
