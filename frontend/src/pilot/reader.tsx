@@ -1,4 +1,4 @@
-import { Glyph, PacketTree } from "./navigation";
+import { Glyph, PacketTree, packetIndex, startingPage } from "./navigation";
 import { Link2, Highlighter, LockKeyhole, Users, Bookmark, Settings2 } from "lucide-react";
 import { Finder } from "./finder";
 import { Upload, Search } from "lucide-react";
@@ -51,6 +51,7 @@ export function Reader({
   const lines = (p: Page, a: number, b: number) => cite(p, a, b, format);
   const [sources, setSources] = useState<Source[]>([]);
   const [page, setPage] = useState<Page>();
+  const [index, setIndex] = useState<ReturnType<typeof packetIndex>>([]);
   const [draft, setDraft] = useState<{ start: number; end: number }>();
   const [mine, setMine] = useState(true);
   const [shared, setShared] = useState(true);
@@ -113,7 +114,9 @@ export function Reader({
     library(items);
     records(data);
     setSources(items.map((p) => p.source));
-    const p = items.find((x) => x.source.id === id) ?? items[0];
+    const next = packetIndex(items);
+    setIndex(next);
+    const p = items.find((x) => x.source.id === id) ?? startingPage(next);
     if (p) {
       if (id) {
         showImport(false);
@@ -529,14 +532,14 @@ export function Reader({
                 </p>
               ) : (
                 <div className="workspace" aria-busy={busy}>
-                  <PacketTree {...{ pages, page, open }} />
+                  <PacketTree key={page.source.id} {...{ index, page, open }} />
                   <div className="mobileSource noPrint">
                     <select
                       aria-label="Witness and release"
                       value={page.source.id}
                       onChange={(e) => open(pages.find((p) => p.source.id === e.target.value)!)}
                     >
-                      {sources.map((s) => (
+                      {index.map(({ page: { source: s } }) => (
                         <option key={s.id} value={s.id}>
                           {s.title} · {s.release}
                         </option>

@@ -80,7 +80,7 @@ Use fictional browser fixtures at 320, 390, 820, 1024 and 1280 pixels. Recheck t
 
 ### December 23 · Case room and examinations
 
-Open Case room and use the packet tree or section selector. Captains add complaint elements and theories in their own tabs. Select testimony, choose a category and use Link to connect it to a point as Supports, Challenges or Context. Existing highlights have the same action under Link evidence. A link opens the point across witnesses. Its citation returns to the selected lines. Overview summarizes visible highlights by section and Compare counts evidence for the selected point. On phones, use Filters to narrow the list.
+Case room opens a current witness with a personal highlight first, then one with team evidence, then the first current section. Direct citations and newly published sections still open their own source. Captains add complaint elements and theories in their own tabs. Select testimony, choose a category and use Link to connect it to a point as Supports, Challenges or Context. Existing highlights have the same action under Link evidence. A link opens the point across witnesses. Its citation returns to the selected lines. Overview summarizes visible highlights by section and Compare counts evidence for the selected point. On phones, use Filters to narrow the list.
 
 In Exams → Writing, select a question and open Case analysis. Linked shows its current citation. Choose a relationship to see evidence across witnesses. Inserting a quote appends the text and attaches the citation. Existing citations require confirmation before replacement. Historical citations stay in the revision review flow.
 
