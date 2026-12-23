@@ -6,18 +6,18 @@
     overflow: hidden;
   }
   .desk:has(.examShelf) {
-    width: min(90%, 1430px);
-    margin: clamp(26px, 2vw, 36px) auto 50px;
+    width: min(90%, 2250px);
+    margin: clamp(26px, 2vw, 40px) auto 50px;
   }
   .desk .studio:has(.examShelf) {
     margin: 0;
     max-width: none;
   }
   .examShelf {
-    --rule: #d8d4d2;
-    --garnet: #79000b;
-    --shelfTitle: Georgia, "Times New Roman", serif;
-    color: #201b1c;
+    --rule: #d1d1d3;
+    --garnet: #90000d;
+    --shelfTitle: Lora, Georgia, serif;
+    color: #100f10;
   }
   .examShelf :is(button, summary) {
     min-height: 44px;
@@ -31,7 +31,7 @@
     border: 0;
     background: transparent;
     padding: 7px 9px;
-    font-size: clamp(15px, 1.22vw, 19px);
+    font-size: clamp(15px, 1.22vw, 22px);
     font-weight: 550;
     letter-spacing: -0.02em;
     border-radius: 8px;
@@ -73,21 +73,30 @@
   .desk .shelfHeading h1,
   .desk .columnTitle h2 {
     margin: 0 auto 0 0;
-    font: 700 clamp(38px, 3.6vw, 56px)/1.16 var(--shelfTitle);
-    letter-spacing: -0.045em;
+    font: 700 clamp(38px, 3.4vw, 68px)/1.16 var(--shelfTitle);
+    letter-spacing: -0.035em;
+  }
+  .desk .shelfHeading h1 {
+    color: #242122;
+  }
+  .shelfHeading button svg:first-child,
+  .columnTitle button svg,
+  .shelfSearch svg {
+    width: clamp(18px, 1.55vw, 28px);
+    height: auto;
   }
   .shelfToolbar {
-    margin-top: clamp(21px, 1.8vw, 30px);
+    margin-top: clamp(21px, 1.75vw, 33px);
     border-bottom: 1px solid var(--rule);
   }
   .shelfSides {
     margin-right: auto;
-    gap: 10px;
+    gap: 12px;
   }
   .desk .shelfSides button {
     position: relative;
-    font: 700 clamp(21px, 1.9vw, 30px)/1.2 var(--shelfTitle);
-    padding: 10px 13px 15px;
+    font: 700 clamp(21px, 1.84vw, 36px)/1.2 var(--shelfTitle);
+    padding: 10px 15px 15px;
     border-radius: 0;
   }
   .shelfSides button[aria-pressed="true"] {
@@ -105,10 +114,10 @@
   }
   .desk .shelfSides .otherTab {
     font:
-      500 clamp(14px, 1.17vw, 19px)/1.3 Inter,
+      500 clamp(14px, 1.17vw, 22px)/1.3 Inter,
       system-ui,
       sans-serif;
-    margin-left: 18px;
+    margin-left: 26px;
     align-self: stretch;
   }
   .shelfSides .otherTab::before {
@@ -117,13 +126,13 @@
     width: 1px;
     background: #bcb7b6;
     position: absolute;
-    left: -12px;
+    left: -18px;
   }
   .desk .shelfSearch {
     display: flex;
     align-items: center;
     gap: 10px;
-    width: min(26vw, 415px);
+    width: min(26.8vw, 550px);
     padding: 0 13px;
     border: 1px solid #c7c1c1;
     border-radius: 9px;
@@ -142,7 +151,8 @@
     border-radius: 0;
     min-height: 42px;
     padding: 3px 0;
-    font-size: clamp(16px, 1.2vw, 19px);
+    font-size: clamp(16px, 1.14vw, 21px);
+    line-height: 1.2;
   }
   .shelfSearch svg {
     flex: none;
@@ -155,7 +165,7 @@
   }
   .shelfToolbar > .scopeButtons {
     margin-bottom: 9px;
-    width: clamp(165px, 13vw, 210px);
+    width: clamp(165px, 13vw, 250px);
   }
   .scopeButtons button {
     flex: 1;
@@ -165,27 +175,27 @@
   .shelfColumns {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 5.4vw;
-    margin-top: clamp(34px, 3.5vw, 56px);
+    gap: min(5.4vw, 135px);
+    margin-top: clamp(34px, 3.5vw, 70px);
   }
   .columnTitle {
-    padding: 0 0 clamp(14px, 1.4vw, 22px);
-    border-bottom: 2px solid var(--rule);
+    padding: 0 0 clamp(14px, 1.25vw, 25px);
+    border-bottom: 2px solid #bfc0c2;
   }
   .desk .columnTitle h2 {
-    font-size: clamp(36px, 3.45vw, 54px);
+    font-size: clamp(36px, 3.52vw, 70px);
   }
   .columnTitle button,
   .witnessChoice button {
     color: var(--garnet);
-    font-size: clamp(17px, 1.52vw, 24px);
+    font-size: clamp(17px, 1.52vw, 29px);
     font-weight: 600;
     padding-right: 3px;
   }
   .examShelf .shelfEntry {
     width: 100%;
     justify-content: space-between;
-    padding: clamp(19px, 1.75vw, 28px) 7px;
+    padding: clamp(19px, 1.62vw, 32px) 7px;
     text-align: left;
     border-bottom: 1px solid var(--rule);
     border-radius: 0;
@@ -196,11 +206,18 @@
   }
   .shelfEntry strong,
   .witnessChoice strong {
-    font: 700 clamp(24px, 2.2vw, 35px)/1.2 var(--shelfTitle);
+    font: 700 clamp(24px, 2.17vw, 43px)/1.2 var(--shelfTitle);
     letter-spacing: -0.025em;
     overflow-wrap: anywhere;
   }
+  .examShelf .shelfEntry:is(:hover, :focus-visible) {
+    color: inherit;
+    background: linear-gradient(#fbf0f1, #fbf0f1) center / 100% calc(100% - 18px) no-repeat;
+  }
   .shelfEntry > svg {
+    flex: none;
+    width: clamp(24px, 2.35vw, 44px);
+    height: auto;
     color: var(--garnet);
     transition: transform 0.15s;
   }
@@ -210,45 +227,50 @@
   .shelfEntry .shelfMeta {
     display: block;
     margin-top: 6px;
-    color: #443f3f;
-    font-size: clamp(16px, 1.45vw, 23px);
+    color: #252325;
+    font-size: clamp(16px, 1.49vw, 28px);
     font-weight: 400;
     line-height: 1.35;
     letter-spacing: -0.018em;
     overflow-wrap: anywhere;
   }
   .shelfCheck {
-    color: #176b36;
+    color: #13701b;
+    stroke-width: 3.5;
+    vertical-align: -0.15em;
+    width: 1.08em;
+    height: 1.08em;
     margin-left: 7px;
   }
   .shelfEmpty {
-    font-size: 17px;
+    font-size: clamp(16px, 1.32vw, 24px);
     color: var(--muted);
     margin: 0;
-    padding: 26px 6px;
+    padding: clamp(22px, 2vw, 40px) 6px;
     border-bottom: 1px solid var(--rule);
   }
   .examShelf > details,
   .otherList > details {
-    border-top: 1px solid #c7c0bf;
+    border-top: 2px solid #c2c2c4;
     margin-top: clamp(32px, 4vw, 66px);
     padding: 12px 0;
   }
   .desk .examShelf > details > summary,
   .desk .otherList > details > summary {
     justify-content: flex-start;
-    gap: 18px;
-    font-size: clamp(18px, 1.48vw, 24px);
+    gap: 24px;
+    color: #171517;
+    font-size: clamp(18px, 1.66vw, 30px);
     font-weight: 500;
   }
   .desk .examShelf > details > summary::after,
   .desk .otherList > details > summary::after {
     order: -1;
-    width: 10px;
-    height: 10px;
+    width: 0.48em;
+    height: 0.48em;
     border-width: 0 2px 2px 0;
     transform: rotate(-45deg);
-    margin: 0 0 0 6px;
+    margin: 0 0 0 7px;
   }
   .desk .examShelf > details[open] > summary::after,
   .desk .otherList > details[open] > summary::after {
@@ -436,12 +458,41 @@
     font-size: 15px;
   }
 
+  /* Keep the masthead aligned with the two lists on wide displays. */
+  @media (min-width: 1520px) {
+    body:has(.examShelf) .mast {
+      height: clamp(71px, 4.45vw, 84px);
+      padding-inline: max(5%, calc((100% - 2250px) / 2));
+    }
+    body:has(.examShelf) .mast nav button {
+      font-size: clamp(13px, 0.87vw, 17px);
+      font-weight: 600;
+      color: #201e1f;
+    }
+    body:has(.examShelf) .mast nav button[aria-pressed="true"] {
+      color: #90000d;
+    }
+    body:has(.examShelf) .mast .assignmentLink {
+      background: #90000d;
+      font-size: clamp(14px, 0.94vw, 18px);
+    }
+    body:has(.examShelf) .mast .brand-lockup {
+      font-family: Lora, Georgia, serif;
+      font-size: clamp(24px, 1.52vw, 30px);
+    }
+  }
   @media (max-width: 1050px) {
     .desk:has(.examShelf) {
       width: 94%;
     }
     .shelfSides {
       gap: 0;
+    }
+    .desk .shelfSides .otherTab {
+      margin-left: 18px;
+    }
+    .shelfSides .otherTab::before {
+      left: -10px;
     }
     .desk .shelfSides button {
       padding-inline: 7px;
@@ -591,6 +642,7 @@
     }
   }
   @media (max-width: 380px) {
+    .shelfSearch svg,
     .shelfHeading .primary svg:last-child,
     .modalFooter svg {
       display: none;
