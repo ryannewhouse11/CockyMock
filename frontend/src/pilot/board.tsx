@@ -658,6 +658,13 @@ export function Board({
           )}
           <div className="caseBrief">
             <section className="byTag">
+              {selectedPage && (
+                <button className="sourceName noPrint" onClick={() => open(selectedPage)}>
+                  <FileText size={16} />
+                  {selectedPage.source.title}
+                  <ArrowUpRight size={14} />
+                </button>
+              )}
               <h2>Highlights by category</h2>
               {Array.from(
                 new Set([
