@@ -6,6 +6,7 @@ import {
   PenLine,
   MessageCircle,
   Plus,
+  Search,
   ChevronRight,
   History,
   Highlighter,
@@ -21,7 +22,6 @@ export function Dashboard({
   tab,
   upload,
   busy,
-  name,
 }: {
   pages: Page[];
   entries: Entry[];
@@ -30,10 +30,11 @@ export function Dashboard({
   tab: (v: string) => void;
   upload: (series?: string) => void;
   busy: boolean;
-  name: string;
 }) {
   const latest = pages.filter((p) => current(p, pages));
-  const highlights = latest.flatMap((p) => p.highlights);
+  const highlights = latest
+    .flatMap((p) => p.highlights)
+    .filter((h) => ["TEAM", "PRIVATE"].includes(h.visibility));
   const pending = pages.filter((p) => p.highlights.some((h) => h.visibility === "PENDING"));
   const drafts = entries.filter((e) => ["DIRECT", "CROSS"].includes(e.kind));
   const questions = entries.filter(
@@ -44,8 +45,7 @@ export function Dashboard({
       icon: Highlighter,
       title: "Witness overview",
       detail: highlights.length
-        ? highlights.filter((h) => ["TEAM", "PRIVATE"].includes(h.visibility)).length +
-          " saved highlights"
+        ? highlights.length + (highlights.length === 1 ? " saved highlight" : " saved highlights")
         : "Find testimony by witness or tag",
       dest: "Overview",
     },
@@ -59,7 +59,7 @@ export function Dashboard({
       icon: PenLine,
       title: "Examinations",
       detail: drafts.length
-        ? drafts.length + " private questions"
+        ? drafts.length + (drafts.length === 1 ? " private question" : " private questions")
         : "Write a direct or cross with citations",
       dest: "Exams",
     },
@@ -74,22 +74,16 @@ export function Dashboard({
   ];
   return (
     <div className="home">
-      <div className="welcome">
-        <div>
-          <small className="eyebrow">Team workspace</small>
-          <h1>Welcome back{name ? ", " + name : ""}.</h1>
-        </div>
-        {captain && (
-          <button className="primary" onClick={() => upload("PACKET")}>
-            <Plus size={19} />
-            Import a PDF
-          </button>
-        )}
-      </div>
       <div className="homegrid">
         <section className="library">
           <div className="sectionhead">
             <h2>Case materials</h2>
+            {captain && (
+              <button className="primary" onClick={() => upload("PACKET")}>
+                <Plus size={17} />
+                Import a PDF
+              </button>
+            )}
             <button onClick={() => tab("Changes")}>
               <History size={17} />
               Changes
@@ -145,18 +139,13 @@ export function Dashboard({
                 </p>
               )}
               {latest.length > 0 && (
-                <>
-                  <h3>Browse sections</h3>
-                  {latest.map((p) => (
-                    <button className="rowlink" key={p.source.id} onClick={() => open(p)}>
-                      {p.source.title}
-                      <small>
-                        {p.source.release} · p. {p.source.page}
-                      </small>
-                      <ChevronRight />
-                    </button>
-                  ))}
-                </>
+                <button
+                  className="browse"
+                  onClick={() => document.querySelector<HTMLDialogElement>("#finder")?.showModal()}
+                >
+                  <Search size={17} />
+                  Search {latest.length} {latest.length === 1 ? "section" : "sections"}
+                </button>
               )}
             </>
           )}

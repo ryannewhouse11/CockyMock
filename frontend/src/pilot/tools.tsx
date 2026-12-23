@@ -95,7 +95,7 @@ export function Tools(props: Props) {
   return (
     <section className="flow studio" aria-busy={busy}>
       <div className="bar">
-        <h2>{view}</h2>
+        <h2 className="onlyPrint">{view}</h2>
         <button className="noPrint" onClick={() => window.print()}>
           Print
         </button>
@@ -186,6 +186,7 @@ function Hub({ view, pages, links, entries, captain, plan, name, root, run }: Co
           <details className="panel noPrint" key={s?.id} open={!!s}>
             <summary>{s ? "Edit strategy" : "Add strategy"}</summary>
             <form
+              className="pairedForm"
               onSubmit={(e) => {
                 const f = form(e);
                 save(
@@ -402,6 +403,7 @@ function Hub({ view, pages, links, entries, captain, plan, name, root, run }: Co
         <details className="panel noPrint" key={t?.id} open={!!t}>
           <summary>{t ? "Edit tournament" : "Add tournament"}</summary>
           <form
+            className="pairedForm"
             onSubmit={(e) => {
               const f = form(e);
               save(

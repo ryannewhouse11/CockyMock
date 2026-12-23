@@ -405,7 +405,8 @@ export function Training({ root, run, plan, captain, name, links }: Context) {
         return (
           <article key={q.id}>
             <small>
-              {q.private ? "Personal" : "Team"} · {q.state} · {q.size} questions ·{" "}
+              {q.private ? "Personal" : "Team"} · {q.state} · {q.size}{" "}
+              {q.size === 1 ? "question" : "questions"} ·{" "}
               {q.minutes ? q.minutes + " minutes" : "Untimed"}
             </small>
             <h3>{q.title}</h3>

@@ -1,6 +1,14 @@
 import { useState, useEffect, type FormEvent, type ReactNode } from "react";
 import { api } from "./api";
-import { CalendarDays, ChevronRight, ClipboardCheck, RefreshCw } from "lucide-react";
+import photo from "../../public/assets/cockymock-team.jpg";
+import {
+  ArrowRight,
+  PenLine,
+  CalendarDays,
+  ChevronRight,
+  ClipboardCheck,
+  RefreshCw,
+} from "lucide-react";
 import "./team.css";
 
 type Person = {
@@ -119,6 +127,11 @@ export function useTeam(team: string) {
     [pending, wait] = useState(false),
     [message, tell] = useState("");
   const base = "workspace/" + team + "/plan";
+  useEffect(() => {
+    if (!message) return;
+    const timer = setTimeout(() => tell(""), 3500);
+    return () => clearTimeout(timer);
+  }, [message, plan]);
   async function run(task: () => Promise<void>) {
     if (pending) return;
     wait(true);
@@ -173,40 +186,111 @@ const active = (p: Plan) => p.events.filter((e) => !e.cancelled && Date.parse(e.
 const mine = (p: Plan) =>
   p.work.filter((w) => !w.removed && w.person === p.me && w.stage !== "Completed");
 export function Today({ plan: p, tab }: WorkProps) {
-  const next = active(p)[0],
-    due = mine(p)[0];
+  const upcoming = active(p).sort((a, b) => Date.parse(a.starts) - Date.parse(b.starts));
+  const next = upcoming[0];
+  const other =
+    upcoming.slice(1).find((e) => ["Tournament", "Scrimmage"].includes(e.category)) || upcoming[1];
+  const tasks = mine(p).sort(
+    (a, b) => Date.parse(a.extension || a.due) - Date.parse(b.extension || b.due),
+  );
+  const jump = (view: string, id: string) => {
+    tab(view);
+    requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: "center" }));
+  };
+  const fmt = (s: string, opts: Intl.DateTimeFormatOptions) =>
+    new Date(s).toLocaleString("en-US", { timeZone: "America/New_York", ...opts });
   return (
-    <section className="today">
-      {[
-        [
-          CalendarDays,
-          "Next practice or event",
-          next?.title,
-          next && date(next.starts),
-          "Schedule",
-        ],
-        [
-          ClipboardCheck,
-          "My assignments",
-          due?.title,
-          due && date(due.extension || due.due),
-          "Assignments",
-        ],
-      ].map(([icon, title, item, when, destination]) => {
-        const Icon = icon as typeof CalendarDays;
-        return (
-          <button key={String(title)} onClick={() => tab(String(destination))}>
-            <Icon />
-            <span>
-              <small>{String(title)}</small>
-              <strong>{String(item || "Nothing scheduled")}</strong>
-              {when && <small>{String(when)} ET</small>}
-            </span>
-            <ChevronRight />
+    <>
+      <section className="feature">
+        <img src={photo} alt="" />
+        <div>
+          <span className="eyebrow light">
+            {next
+              ? Date.parse(next.starts) <= Date.now()
+                ? "In progress"
+                : "Next " + next.category.toLowerCase()
+              : "UofSC Mock Trial"}
+          </span>
+          <h1>{next?.title || "Trial preparation"}</h1>
+          <p>
+            {next ? (
+              <>
+                {date(next.starts)} ET{next.venue && " · " + next.venue}
+                {!next.venue && next.zoom && " · Virtual"}
+              </>
+            ) : (
+              "Read the case, compare testimony and prepare your examinations."
+            )}
+          </p>
+          <button onClick={() => (next ? jump("Schedule", "event-" + next.id) : tab("Reader"))}>
+            {next ? "View event" : "Open case room"} <ArrowRight size={18} />
           </button>
-        );
-      })}
-    </section>
+        </div>
+      </section>
+      <div className="launch">
+        <section className="dueList library">
+          <div className="sectionhead">
+            <h2>My assignments</h2>
+            <button onClick={() => tab("Assignments")}>
+              View all <ArrowRight size={16} />
+            </button>
+          </div>
+          {tasks.slice(0, 3).map((t) => (
+            <button
+              className="rowlink"
+              key={t.id}
+              onClick={() => jump("Assignments", "task-" + t.id + t.person)}
+            >
+              <span className="tile">
+                <ClipboardCheck size={19} />
+              </span>
+              <span>
+                {t.title}
+                <small>{t.stage}</small>
+              </span>
+              <small>{date(t.extension || t.due)} ET</small>
+              <ChevronRight size={16} />
+            </button>
+          ))}
+          {!tasks.length && (
+            <div className="clearDay">
+              <span className="tile">
+                <ClipboardCheck />
+              </span>
+              <div>
+                <strong>No open assignments</strong>
+                <small>New work from your captains will appear here.</small>
+              </div>
+            </div>
+          )}
+        </section>
+        <section className="spotlight">
+          <span className="eyebrow">
+            {other ? <CalendarDays size={19} /> : <PenLine size={19} />}
+            {other ? "Coming up" : "Writing desk"}
+          </span>
+          <div>
+            {other && (
+              <span className="calendarLeaf">
+                <small>{fmt(other.starts, { month: "short" })}</small>
+                {fmt(other.starts, { day: "numeric" })}
+              </span>
+            )}
+            <div>
+              <h2>{other?.title || "Examinations"}</h2>
+              <p>
+                {other
+                  ? [other.category, other.venue].filter(Boolean).join(" · ")
+                  : "Draft a direct or cross with your evidence alongside."}
+              </p>
+            </div>
+          </div>
+          <button onClick={() => (other ? jump("Schedule", "event-" + other.id) : tab("Writing"))}>
+            {other ? "View schedule" : "Start writing"} <ArrowRight size={17} />
+          </button>
+        </section>
+      </div>
+    </>
   );
 }
 function Schedule({ plan: p, captain, post, base }: WorkProps) {
@@ -298,7 +382,7 @@ function Schedule({ plan: p, captain, post, base }: WorkProps) {
       {list.map((e) => {
         const response = p.responses.find((x) => x.event === e.id && x.person === p.me);
         return (
-          <article key={e.id}>
+          <article className="eventCard" id={"event-" + e.id} key={e.id}>
             <small>
               {e.category} · {date(e.starts)} – {date(e.ends)} ET
             </small>
@@ -709,7 +793,7 @@ function Assignments({ plan: p, base, captain, post }: WorkProps) {
           post(path, { operation, text, requested, person: t.person, version: t.version });
         const due = t.extension || t.due;
         return (
-          <article key={key}>
+          <article id={"task-" + key} key={key}>
             <small>
               {p.roster.find((r) => r.id === t.person)?.name} · {t.stage}{" "}
               {t.late
@@ -884,98 +968,122 @@ function Roster({ plan: p, captain, base, post }: WorkProps) {
   useEffect(() => {
     if (p.executive) void api<typeof terms>(base + "/terms").then(list);
   }, [stamp]);
+  const [query, find] = useState("");
+  const roster = p.roster.filter((r) =>
+    [r.name, r.role, r.major, r.email].join(" ").toLowerCase().includes(query.toLowerCase().trim()),
+  );
   const prefs = p.preferences[0],
     me = p.roster.find((x) => x.id === p.me)!;
   return (
     <>
-      <article>
-        <h2>Team directory</h2>
-        {p.roster.map((r) => (
-          <section key={r.id} className="member">
-            <div className="bar">
-              {r.photo ? (
-                <img
-                  width={54}
-                  height={54}
-                  alt=""
-                  src={"/api/v1/" + base + "/photo/" + r.id + "?v=" + stamp}
-                />
-              ) : (
-                <b>{r.name[0]}</b>
-              )}
-              <div>
-                <strong>{r.name}</strong>
-                <small>
-                  {r.role === "CAPTAIN" ? "Captain" : "Member"} · {r.pronouns} · {r.major}{" "}
-                  {r.graduation_year}
-                </small>
+      <article className="directory">
+        <div className="bar">
+          <h2>Team directory</h2>
+          <input
+            type="search"
+            placeholder="Find a teammate"
+            aria-label="Find a teammate"
+            value={query}
+            onChange={(e) => find(e.target.value)}
+          />
+        </div>
+        {!roster.length && <p>No teammates match this search.</p>}
+        <div className="people">
+          {roster.map((r) => (
+            <section key={r.id} className="member">
+              <div className="bar">
+                {r.photo ? (
+                  <img
+                    width={54}
+                    height={54}
+                    alt=""
+                    src={"/api/v1/" + base + "/photo/" + r.id + "?v=" + stamp}
+                  />
+                ) : (
+                  <b>
+                    {r.name
+                      .trim()
+                      .split(/\s+/)
+                      .slice(0, 2)
+                      .map((n) => n[0])
+                      .join("")}
+                  </b>
+                )}
+                <div>
+                  <strong>{r.name}</strong>
+                  <small>
+                    {r.role === "CAPTAIN" ? "Captain" : "Member"} · {r.pronouns} · {r.major}{" "}
+                    {r.graduation_year}
+                  </small>
+                </div>
               </div>
-            </div>
-            <p>{r.bio}</p>
-            {r.linkedin && (
-              <a href={r.linkedin} target="_blank" rel="noreferrer">
-                LinkedIn
-              </a>
-            )}
-            {r.email && (
-              <p>
-                {r.email} · {r.phone}
-              </p>
-            )}
-            {p.executive && (
-              <details>
-                <summary>Change membership</summary>
-                <form
-                  onSubmit={(e) => {
-                    const d = form(e);
-                    if (confirm("Apply this membership change?"))
-                      void post("/roster", { ...d, person: r.id, until: d.until || null });
+              <p>{r.bio}</p>
+              {r.linkedin && (
+                <a href={r.linkedin} target="_blank" rel="noreferrer">
+                  LinkedIn
+                </a>
+              )}
+              {r.email && (
+                <p className="contact">
+                  <a href={"mailto:" + r.email}>{r.email}</a>
+                  {r.phone && <a href={"tel:" + r.phone}>{r.phone}</a>}
+                </p>
+              )}
+              {p.executive && (
+                <details>
+                  <summary>Change membership</summary>
+                  <form
+                    onSubmit={(e) => {
+                      const d = form(e);
+                      if (confirm("Apply this membership change?"))
+                        void post("/roster", { ...d, person: r.id, until: d.until || null });
+                    }}
+                  >
+                    <label>
+                      Action
+                      <select name="type">
+                        <option>Temporary</option>
+                        <option>Additional</option>
+                        <option>Transfer</option>
+                      </select>
+                    </label>
+                    <label>
+                      Destination
+                      <select name="destination" required>
+                        {terms
+                          .filter((t) => !base.includes(t.id))
+                          .map((t) => (
+                            <option key={t.id} value={t.id}>
+                              {t.name}
+                            </option>
+                          ))}
+                      </select>
+                    </label>
+                    <label>
+                      Temporary through
+                      <input type="date" name="until" />
+                    </label>
+                    <button>Apply change</button>
+                  </form>
+                </details>
+              )}
+              {(captain || p.executive) && r.role === "MEMBER" && r.id !== p.me && (
+                <button
+                  onClick={() => {
+                    if (
+                      confirm(
+                        "Revoke " + r.name + "’s access to this team, including past materials?",
+                      )
+                    )
+                      void post("/roster", { type: "Revoke", person: r.id });
                   }}
                 >
-                  <label>
-                    Action
-                    <select name="type">
-                      <option>Temporary</option>
-                      <option>Additional</option>
-                      <option>Transfer</option>
-                    </select>
-                  </label>
-                  <label>
-                    Destination
-                    <select name="destination" required>
-                      {terms
-                        .filter((t) => !base.includes(t.id))
-                        .map((t) => (
-                          <option key={t.id} value={t.id}>
-                            {t.name}
-                          </option>
-                        ))}
-                    </select>
-                  </label>
-                  <label>
-                    Temporary through
-                    <input type="date" name="until" />
-                  </label>
-                  <button>Apply change</button>
-                </form>
-              </details>
-            )}
-            {(captain || p.executive) && r.role === "MEMBER" && r.id !== p.me && (
-              <button
-                onClick={() => {
-                  if (
-                    confirm(
-                      "Revoke " + r.name + "’s access to this team, including past materials?",
-                    )
-                  )
-                    void post("/roster", { type: "Revoke", person: r.id });
-                }}
-              >
-                Revoke access
-              </button>
-            )}
-          </section>
-        ))}
+                  Revoke access
+                </button>
+              )}
+            </section>
+          ))}
+        </div>
       </article>
       <details className="panel">
         <summary>Edit my profile</summary>
@@ -1149,8 +1257,11 @@ export function Planning(props: WorkProps) {
     );
   return (
     <div className="flow">
-      <h1>Team planner</h1>
-      <nav className="tabs bar">
+      <div className="pageHeading">
+        <small className="eyebrow">Team planner</small>
+        <h1>{view}</h1>
+      </div>
+      <nav aria-label="Team planner" className="tabs bar">
         {["Schedule", "Availability", "Attendance", "Assignments"].map((t) => (
           <button key={t} aria-pressed={view === t} onClick={() => tab(t)}>
             {t}

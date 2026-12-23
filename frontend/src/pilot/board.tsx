@@ -481,7 +481,13 @@ export function Board({
   return (
     <article className="board">
       <div className="bar">
-        <h2>{view}</h2>
+        <h2>
+          {view === "Exams"
+            ? "Private examination drafts"
+            : view === "Questions"
+              ? "Discussion"
+              : view}
+        </h2>
         <button className="print" onClick={() => window.print()}>
           Print / Save PDF
         </button>
@@ -768,7 +774,6 @@ export function Board({
       )}
       {view === "Exams" && (
         <>
-          <h3>Private examination drafts</h3>
           <form
             key={exam?.id ?? "new"}
             onSubmit={async (e) => {

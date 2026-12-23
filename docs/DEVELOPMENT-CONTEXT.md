@@ -71,3 +71,9 @@ Plan Spring Boot initialization and the Maven Wrapper, relational schema design,
 ### December 23 · Original pages and competition printing
 
 PDF import and highlights share row ordering. Check printed line numbers, repeated testimony, edited lines and multi-page selections when changing extraction. Examination printouts use Letter pages with page numbers in browsers that support CSS margin boxes. Check Full, Witness and Questions only separately. Physical printer verification remains open.
+
+### December 23 · Workspace design
+
+The hosted workspace uses frontend/src/pilot and its build:pilot script. The original prototype remains a visual reference. The home photo, schedule and assignments now use the signed-in workspace. Search current sections and jump to testimony through the magnifying glass or Ctrl/Command K. The account menu holds team switching and sign-out. In Case room, open Add material to import a PDF or enter numbered text. In Writing, use More filters for theory and side filters and expand each question’s preparation notes as needed.
+
+Use fictional browser fixtures at 320, 390, 820, 1024 and 1280 pixels. Recheck the witness and questions-only printouts whenever changing per-question controls. The next review covers team management.
