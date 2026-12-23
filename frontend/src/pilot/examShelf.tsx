@@ -134,7 +134,7 @@ export function ExamShelf(props: Props) {
   }
   return (
     <div className="examShelf">
-      <div className="shelfHeading">
+      <div className="pageHeading shelfHeading">
         <h1>Examinations</h1>
         {captain && (
           <button onClick={() => setDialog("settings")}>
