@@ -43,9 +43,9 @@ Temporary members disappear on restart. Their email must use sc.edu or a subdoma
 
 Run `./mvnw clean verify` with Docker available. Tests use MockMvc and a disposable Testcontainers PostgreSQL instance. TEST_JDBC_URL is an optional override for an isolated PostgreSQL test database with username postgres and password test. Tests migrate and seed it. Never point that override at shared or personal data.
 
-## Hosted API
+## Hosted pilot
 
-The [Render Blueprint](../render.yaml) builds this Docker image, runs the hosted profile and tracks main after CI. Only the health checks and root status are public. The React prototype, roster demo and seed data are excluded from deployment. The free instance is for initial verification. Check latency and memory under load before the team launch.
+The [Render Blueprint](../render.yaml) builds this Docker image, runs the hosted profile and tracks main after CI. The public pages are the pilot sign-in shell, its assets, CSRF and login endpoints, and health checks. The separate browser-storage prototype, roster demo and seed data stay disabled. Build from the repository root with `docker build -f backend/Dockerfile .`. The free instance is for initial verification. Check latency and memory under load before the team launch.
 
 Set secrets in the hosting dashboard only. Never use a frontend variable or commit an environment file. The hosted configuration needs all of the following.
 
@@ -59,4 +59,12 @@ Set secrets in the hosting dashboard only. Never use a frontend variable or comm
 
 Keep the cockymock-dev Neon project and cockymock-dev bucket for fictional development data. Use a separate production database with cockymock-prod. Never set TEST_JDBC_URL to either hosted database. Configure the CNAME for cockymock in Spaceship using the hostname Render assigns. Leave existing mail and unrelated records intact.
 
-After deployment, verify HTTPS and /api/v1/health, then confirm /api/members returns 403. This checks database connectivity and the public surface only. File downloads and email delivery are internal clients awaiting authorized callers. Test them separately with fictional data and a designated recipient before admitting users. No mail is sent at startup.
+After deployment, verify HTTPS and /api/v1/health, then confirm /api/members returns 403. This checks database connectivity and the public surface only. Mail is queued for eligible USC addresses after an explicit request. The worker resumes recent pending requests at startup. Object storage still needs an authorized caller. Test delivery with a designated recipient before onboarding the team.
+
+### Team access
+
+Set both timestamps on each team. Access begins at starts_at inclusive and ends at ends_at exclusive. Use America/New_York calendar boundaries. Spring teams begin working in mid-November of the previous year, so fall and spring memberships can overlap. A team with no dates is closed. Never bootstrap a captain by accepting a role from a browser. Provision the initial membership through a trusted database administrator outside version control.
+
+The pilot uses same-origin requests and Secure cookies. Captains invite members. Seven-day invitations allow the recipient to request a new 15-minute email challenge. Verification consumes a challenge once, accepts eligible invitations and creates a 24-hour session. Logout, membership revocation, account disablement and term end invalidate access. Only an authenticated user can submit their own private highlight. Review publishes a copy, which stays independent from later personal edits.
+
+The reader currently accepts one manually numbered page per source revision. Use a new source for another page. Each newline is one original line. Test only with permitted materials. PDF parsing, revision resolution, executive appointments and read-only archives are separate follow-ups.

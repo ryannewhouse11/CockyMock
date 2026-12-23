@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:pilot": "vite build pilot",
     "preview": "vite preview",
     "format": "oxfmt"
   },
