@@ -39,6 +39,7 @@ type Attempt = {
 type Practice = { quizzes: SetRow[]; attempts: Attempt[] };
 type Session = { items: Question[]; id: string; title: string; minutes: number; started: string };
 export function Training({ root, run, plan, captain, name, links }: Context) {
+  const [level, hint] = useState(0);
   const [data, set] = useState<Practice>(),
     [session, start] = useState<Session>(),
     [seconds, tick] = useState(0),
@@ -109,23 +110,141 @@ export function Training({ root, run, plan, captain, name, links }: Context) {
         <button className="primary">Submit answers</button>
       </form>
     );
+  const completed = data.attempts.filter((a) => a.finished && a.score !== null);
+  const scores = (id: string) => completed.filter((a) => a.person === id);
+  const ranking = staff
+    ? plan.roster
+        .map((p) => {
+          const rows = scores(p.id).filter((a) =>
+            data.quizzes.some((q) => q.id === a.quiz && !q.private),
+          );
+          return {
+            person: p.name,
+            count: rows.length,
+            mean: rows.reduce((sum, a) => sum + Number(a.score), 0) / Math.max(1, rows.length),
+          };
+        })
+        .filter((p) => p.count)
+        .sort((a, b) => b.mean - a.mean)
+    : [];
+  const missed = new Map<string, number>();
+  for (const a of scores(plan.me).slice(0, 10))
+    a.review.forEach((q, i) => {
+      if ((a.marks?.[i] || 0) < q.points) {
+        const key = q.rule || a.title;
+        missed.set(key, (missed.get(key) || 0) + 1);
+      }
+    });
   const active = links[card % Math.max(links.length, 1)];
   return (
     <>
+      {missed.size > 0 && (
+        <article>
+          <h3>Review next</h3>
+          <p>Most missed in your last ten graded attempts</p>
+          {Array.from(missed)
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 3)
+            .map(([k, n]) => (
+              <p key={k}>
+                {k} · {n} to review
+              </p>
+            ))}
+        </article>
+      )}
+      {ranking.length > 0 && (
+        <details className="panel">
+          <summary>Team rankings · captain and executive access</summary>
+          <p>Average of graded team attempts</p>
+          {ranking.map((r, i) => (
+            <p key={i}>
+              {i + 1}. {r.person} · {r.mean.toFixed(1)}% · {r.count} attempts
+            </p>
+          ))}
+        </details>
+      )}
       {active && (
-        <details key={card} className="panel">
+        <details className="panel">
           <summary>
             Recall from highlights · {(card % links.length) + 1} of {links.length}
           </summary>
           <p>{active.label}</p>
-          <details>
-            <summary>Show testimony</summary>
-            <blockquote>{active.quote}</blockquote>
-            {active.note}
-          </details>
-          <button onClick={() => flip(card + 1)}>Next card</button>
+          <blockquote>
+            {active.quote
+              .split(/\s+/)
+              .map((word, i) =>
+                level === 3 || (level > 0 && i % (level === 1 ? 4 : 2) === 0) ? word : "____",
+              )
+              .join(" ")}
+          </blockquote>
+          {level === 3 && <p>{active.note}</p>}
+          <button onClick={() => hint((level + 1) % 4)}>
+            {["Hint", "Show half", "Show testimony", "Hide testimony"][level]}
+          </button>
+          <button
+            onClick={() => {
+              hint(0);
+              flip(card + 1);
+            }}
+          >
+            Next card
+          </button>
         </details>
       )}
+      <details className="panel noPrint">
+        <summary>Import human-authored questions</summary>
+        <form
+          onSubmit={(e) => {
+            const f = form(e);
+            run(async () => {
+              const questions = f.rows
+                .trim()
+                .split(/\r?\n/)
+                .map((row, i) => {
+                  const [prompt, answer, rule = "", explanation = ""] = row
+                    .split("\t")
+                    .map((s) => s.trim());
+                  if (!prompt || !answer)
+                    throw Error("Check the prompt and answer on row " + (i + 1));
+                  return {
+                    type: "Short",
+                    prompt,
+                    answers: answer.split("|"),
+                    choices: [],
+                    rule,
+                    explanation,
+                    points: 1,
+                  };
+                });
+              if (questions.length > 200) throw Error("Import up to 200 rows at a time.");
+              duplicate({
+                id: crypto.randomUUID(),
+                title: f.importTitle,
+                private: true,
+                questions,
+                state: "Draft",
+                minutes: 0,
+                attempt_limit: 0,
+                size: questions.length,
+                shuffle: false,
+                assigned: [],
+              });
+              count(questions.length);
+            });
+          }}
+        >
+          <label>
+            Title
+            <input name="importTitle" required />
+          </label>
+          <label>
+            Paste spreadsheet rows without headers, with columns for prompt, answer, optional rule
+            and explanation
+            <textarea name="rows" required />
+          </label>
+          <button>Preview questions</button>
+        </form>
+      </details>
       <details className="panel noPrint" key={copy?.id || "new"} open={!!copy}>
         <summary>{copy ? "Create a revised copy" : "Create practice set"}</summary>
         <form

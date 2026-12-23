@@ -220,7 +220,17 @@ function Hub({ view, links, entries, captain, plan, name, root, run }: Context) 
                 </>
               )}
               {(kind === "Exhibit"
-                ? ["foundation", "purpose", "objections", "response"]
+                ? [
+                    "foundation",
+                    "purpose",
+                    "admissibility",
+                    "rules",
+                    "authorities",
+                    "attorney",
+                    "witness",
+                    "objections",
+                    "response",
+                  ]
                 : ["summary", "supports", "challenges"]
               ).map((k) => (
                 <label key={k}>
@@ -465,6 +475,39 @@ function Hub({ view, links, entries, captain, plan, name, root, run }: Context) 
             </button>
             <button>Save lineup</button>
           </form>
+        </details>
+      )}
+      {data.ballots.length > 0 && (
+        <details className="panel">
+          <summary>Results by tournament</summary>
+          {data.tournaments.map((t) => {
+            const rows = data.ballots.filter((b) =>
+              data.lineups.some((l) => l.tournament === t.id && l.id === b.lineup),
+            );
+            if (!rows.length) return null;
+            const wins = rows.filter((b) => b.ours > b.theirs).length,
+              draws = rows.filter((b) => b.ours === b.theirs).length;
+            return (
+              <article key={t.id}>
+                <h3>{t.title}</h3>
+                {wins} wins · {rows.length - wins - draws} losses · {draws} ties ·{" "}
+                {rows.reduce((sum, b) => sum + b.ours - b.theirs, 0)} point differential
+                {staff &&
+                  plan.roster.map((m) => {
+                    const scores = rows
+                      .flatMap((b) => b.individual || [])
+                      .filter((s) => s.person === m.id);
+                    return scores.length ? (
+                      <p key={m.id}>
+                        {m.name} ·{" "}
+                        {(scores.reduce((sum, s) => sum + s.score, 0) / scores.length).toFixed(1)}{" "}
+                        average across {scores.length} scores
+                      </p>
+                    ) : null;
+                  })}
+              </article>
+            );
+          })}
         </details>
       )}
       {!data.tournaments.length && <p>No tournaments scheduled.</p>}

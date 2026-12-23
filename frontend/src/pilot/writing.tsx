@@ -214,7 +214,7 @@ export function Writing(ctx: Context) {
         return (
           <p key={b.side + b.category}>
             {b.side} · {b.category} · {used} / {b.seconds} seconds{" "}
-            {used > b.seconds ? "· Over budget" : ""}
+            {used > b.seconds ? "· Over budget" : "· " + (b.seconds - used) + "s left"}
           </p>
         );
       })}
@@ -224,6 +224,10 @@ export function Writing(ctx: Context) {
             {x.shared ? "Team" : "Private"} · {x.side} · {x.kind} {x.template ? "· Template" : ""}
           </small>
           <h3>{x.title}</h3>
+          <small>
+            Target {x.target ? x.target + "s" : "unset"} · Last rehearsal{" "}
+            {x.actual ? x.actual + "s" : "—"}
+          </small>
           <p>
             {name(x.presenter || x.author)} ·{" "}
             {x.approved === x.version ? "Approved" : "Revision " + x.version}
@@ -258,6 +262,11 @@ function Editor({
   close,
   reload,
 }: Context & { d: Doc; close: () => void; reload: () => Promise<void> }) {
+  const [pace, rate] = useState(130),
+    [scope, track] = useState(""),
+    [layout, printAs] = useState("Full"),
+    [compare, choose] = useState(0);
+  const drag = useRef(-1);
   const url = root + "/" + d.id;
   const [detail, set] = useState<Detail>(),
     [blocks, update] = useState<Block[]>([]),
@@ -398,7 +407,7 @@ function Editor({
           disabled={!!start && !elapsed}
           onClick={() => {
             if (start) {
-              post("time", { seconds: elapsed, block: "" });
+              post("time", { seconds: elapsed, block: scope });
               time(0);
             } else {
               time(Date.now());
@@ -409,9 +418,87 @@ function Editor({
           {start ? "Record " + elapsed + "s" : "Start timer"}
         </button>
       </div>
+      <details className="panel noPrint">
+        <summary>Timing and print options</summary>
+        <div className="pair">
+          <label>
+            Words per minute
+            <select value={pace} onChange={(e) => rate(+e.target.value)}>
+              {[90, 100, 110, 120, 130, 140, 150, 160, 180, 200].map((n) => (
+                <option key={n}>{n}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Time this part
+            <select disabled={!!start} value={scope} onChange={(e) => track(e.target.value)}>
+              <option value="">Entire document</option>
+              {blocks.map((b, i) => (
+                <option key={b.id} value={b.id}>
+                  {i + 1}. {b.section || b.prompt.slice(0, 48)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Print layout
+            <select value={layout} onChange={(e) => printAs(e.target.value)}>
+              <option>Full</option>
+              <option>Questions only</option>
+              <option>Witness</option>
+            </select>
+          </label>
+        </div>
+      </details>
       <h3>{d.title}</h3>
+      {d.kind === "CROSS" && (
+        <details className="panel">
+          <summary>Cross matrix</summary>
+          {blocks.map((b, i) => (
+            <div key={b.id}>
+              <strong>
+                {i + 1}. {b.prompt}
+              </strong>
+              <div className="pair">
+                <p>Yes · {b.yes || "No follow-up"}</p>
+                <p>No · {b.no || "No follow-up"}</p>
+              </div>
+              {edit && (
+                <button
+                  className="noPrint"
+                  onClick={() =>
+                    document.getElementById("q-" + b.id)?.scrollIntoView({ block: "center" })
+                  }
+                >
+                  Edit branches
+                </button>
+              )}
+            </div>
+          ))}
+        </details>
+      )}
+      {compare > 0 && (
+        <article>
+          <button onClick={() => choose(0)}>Close comparison</button>
+          <div className="pair">
+            {[detail.versions.find((v) => v.version === compare)?.blocks || [], blocks].map(
+              (list, index) => (
+                <div key={index}>
+                  <b>{index ? "Current draft" : "Revision " + compare}</b>
+                  {list.map((b) => (
+                    <p key={b.id}>
+                      {b.section} {b.prompt} {b.answer} {b.notes} {b.objection} {b.yes} {b.no}{" "}
+                      {links.find((l) => l.id === b.evidence)?.label}
+                    </p>
+                  ))}
+                </div>
+              ),
+            )}
+          </div>
+        </article>
+      )}
       <small>
-        {d.side} · {d.kind} · {words} words · ~{Math.ceil((words * 60) / 130)}s at 130 wpm{" "}
+        {d.side} · {d.kind} · {words} words · ~{Math.ceil((words * 60) / pace)}s at {pace} wpm{" "}
         {d.target ? "· Target " + d.target + "s" : ""} ·{" "}
         {dirty ? "Unsaved changes" : saving ? "Saving…" : "Saved v" + version}{" "}
         {d.approved === version ? "· Approved" : ""}
@@ -453,11 +540,36 @@ function Editor({
           {blocks.map((b, i) => {
             const source = links.find((x) => x.id === b.evidence);
             return (
-              <article key={b.id} onFocus={() => point(i)}>
+              <article
+                id={"q-" + b.id}
+                className={
+                  layout === "Full" ? "" : layout === "Witness" ? "witnessPrint" : "promptPrint"
+                }
+                key={b.id}
+                onDragOver={(e) => {
+                  if (drag.current >= 0) e.preventDefault();
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  if (drag.current >= 0) move(drag.current, i);
+                  drag.current = -1;
+                }}
+                onFocus={() => point(i)}
+              >
                 {edit ? (
                   <>
                     <div className="bar noPrint">
-                      <b>{i + 1}</b>
+                      <b
+                        draggable
+                        onDragStart={(e) => {
+                          drag.current = i;
+                          e.dataTransfer.setData("text/plain", String(i + 1));
+                        }}
+                        onDragEnd={() => (drag.current = -1)}
+                        style={{ cursor: "grab" }}
+                      >
+                        ⠿ {i + 1}
+                      </b>
                       <button disabled={!i} onClick={() => move(i, i - 1)}>
                         Move up
                       </button>
@@ -509,11 +621,13 @@ function Editor({
                       {i + 1}. {b.prompt}
                     </strong>
                   </p>
-                  {show && <p>{b.answer}</p>}
-                  {b.yes && <p>Yes · {b.yes}</p>}
-                  {b.no && <p>No · {b.no}</p>}
-                  {b.objection && <p>Objection · {b.objection}</p>}
-                  <p>{b.notes}</p>
+                  {show && <p className="answer">{b.answer}</p>}
+                  <div className="annotations">
+                    {b.yes && <p>Yes · {b.yes}</p>}
+                    {b.no && <p>No · {b.no}</p>}
+                    {b.objection && <p>Objection · {b.objection}</p>}
+                    <p>{b.notes}</p>
+                  </div>
                 </div>
                 {source && (
                   <blockquote>
@@ -622,6 +736,14 @@ function Editor({
                   <summary>
                     v{v.version} · {name(v.author)} · {date(v.at)}
                   </summary>
+                  <button
+                    onClick={() => {
+                      choose(v.version);
+                      window.scrollTo(0, 0);
+                    }}
+                  >
+                    Compare to draft
+                  </button>
                   {v.blocks.map((b) => (
                     <p key={b.id}>
                       {b.section} {b.prompt} {b.answer} {b.notes} {b.yes} {b.no} {b.objection}
@@ -642,7 +764,9 @@ function Editor({
               <summary>Rehearsals</summary>
               {detail.times.map((t) => (
                 <p key={t.at}>
-                  {date(t.at)} · {t.seconds}s
+                  {date(t.at)} ·{" "}
+                  {t.block ? blocks.find((b) => b.id === t.block)?.section || "Question" : "Full"} ·{" "}
+                  {t.seconds}s
                 </p>
               ))}
             </details>
