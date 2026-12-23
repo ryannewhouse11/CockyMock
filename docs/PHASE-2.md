@@ -12,7 +12,7 @@ The hosted pilot uses the React entry point in frontend/pilot. Build it with `pn
 
 ## Verification
 
-Use the isolated PostgreSQL integration suite and both frontend builds. Test with fictional testimony only. The original PDF overlay approximates line coverage. The formatted reader stores exact character ranges. Verify physically printed citations before competition. Pilot exams cover private questions with a linked passage. Collaborative script editing, timing and tournament preparation are separate milestones.
+Use the isolated PostgreSQL integration suite and both frontend builds. Test with fictional testimony only. The original PDF overlay matches complete spatial rows and measures character ranges in the PDF.js text layer. Unmatched passages stay in the formatted reader. The formatted reader stores exact character ranges. Verify physically printed citations before competition. Pilot exams cover private questions with a linked passage. Collaborative script editing, timing and tournament preparation are separate milestones.
 
 Check storage with a fictional PDF in a dedicated test workspace before uploading licensed material. Never add team documents or production secrets to Git.
 
