@@ -73,8 +73,16 @@ class WritingController{
         boolean captain=data.captain(user,team);
         return new Shelf(data.rows("""
           SELECT d.*,d.author=? OR (shared AND (? OR (?=ANY(editors) AND NOT template))) AS editable,
-           (SELECT seconds FROM rehearsals WHERE doc=d.id AND block='' ORDER BY at DESC LIMIT 1) AS actual
-          FROM manuscripts d WHERE team=? AND (shared OR author=?) AND
+           (SELECT seconds FROM rehearsals WHERE doc=d.id AND block='' ORDER BY at DESC LIMIT 1) AS actual,
+           progress.questions,progress.cited
+          FROM manuscripts d
+          CROSS JOIN LATERAL (
+             SELECT count(*) AS questions,
+                count(*) FILTER (WHERE b->>'evidence' IS NOT NULL OR b->'passage'->>'source' IS NOT NULL) AS cited
+             FROM manuscript_versions v CROSS JOIN LATERAL jsonb_array_elements(v.blocks) b
+             WHERE v.doc=d.id AND v.version=d.version AND b->>'prompt' ~ '[^[:space:]]'
+          ) progress
+          WHERE team=? AND (shared OR author=?) AND
           (removed IS NULL OR (removed>now()-interval '30 days' AND (author=? OR ?)))
           ORDER BY updated DESC
           """,user,captain,user,team,user,user,captain),
