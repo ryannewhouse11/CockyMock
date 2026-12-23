@@ -5,6 +5,7 @@ COPY frontend/package.json frontend/pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY frontend/pilot/index.html pilot/index.html
 COPY frontend/src/pilot src/pilot
+COPY frontend/public public
 RUN pnpm build:pilot
 
 FROM eclipse-temurin:21-jdk AS build

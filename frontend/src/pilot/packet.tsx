@@ -71,17 +71,19 @@ async function extract(file: File, progress: (n: string) => void) {
 }
 
 export function Packet({
+  initial,
   base,
   sources,
   done,
 }: {
+  initial: string;
   base: string;
   sources: Source[];
   done: (id: string) => Promise<void>;
 }) {
   const [sheets, set] = useState<Sheet[]>([]),
     [at, move] = useState(0),
-    [series, choose] = useState("PACKET"),
+    [series, choose] = useState(initial),
     [pending, status] = useState(""),
     [error, fail] = useState("");
   const [matches, match] = useState<Record<number, string>>({});
