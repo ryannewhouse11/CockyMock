@@ -19,7 +19,7 @@
     margin: 0;
     max-width: none;
   }
-  .desk .studio:has(.examContents) > .studioPrint {
+  .desk .studio:has(.examContents) > .bar.studioPrint:first-child {
     position: static;
     justify-content: flex-end;
   }
@@ -69,24 +69,6 @@
   .desk .examLauncher button {
     border-radius: 9px;
     min-height: 46px;
-  }
-  .examSettings {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-  }
-  .desk .examSettings > .panel:not([open]) {
-    border: none;
-    background: none;
-    padding: 0;
-    box-shadow: none;
-  }
-  .desk .examSettings > .panel:not([open]) summary {
-    padding-inline: 10px;
-    font-size: 14px;
-  }
-  .examSettings > .panel[open] {
-    width: 100%;
   }
   .examWorkspace {
     --hair: #dedcda;

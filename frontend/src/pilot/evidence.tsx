@@ -23,6 +23,7 @@ export function Passage({ link, expanded = false }: { link: SourceLink; expanded
   );
 }
 export function EvidencePanel({
+  part,
   links,
   entries,
   shared,
@@ -32,6 +33,7 @@ export function EvidencePanel({
   linked,
   insert,
 }: {
+  part: "question" | "section";
   links: SourceLink[];
   entries: Context["entries"];
   shared: boolean;
@@ -101,7 +103,7 @@ export function EvidencePanel({
         })}
       </div>
       <div className="focusLabel">
-        Question {focus + 1}{" "}
+        {part === "question" ? "Question" : "Section"} {focus + 1}{" "}
         {linked && (
           <span>
             <Check size={14} /> Linked
@@ -218,7 +220,7 @@ export function EvidencePanel({
       {!results.length && (
         <p className="muted">
           {mode === "Linked"
-            ? "No current citation for this question."
+            ? "No current citation for this " + part + "."
             : mode === "Points"
               ? "No highlights linked to points in this selection."
               : "No matching evidence. Check the filters or highlight a passage in the reader."}
