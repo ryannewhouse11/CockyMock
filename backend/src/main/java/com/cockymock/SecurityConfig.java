@@ -37,7 +37,7 @@ class SecurityConfig {
             auth.requestMatchers(HttpMethod.GET, "/", "/api/health", "/api/v1/health").permitAll();
             auth.dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll();
             if (hosted) {
-                auth.requestMatchers(HttpMethod.GET, "/index.html", "/assets/**", "/api/v1/auth/csrf").permitAll();
+                auth.requestMatchers(HttpMethod.GET, "/index.html", "/assets/**", "/calendar/*", "/api/v1/auth/csrf").permitAll();
                 auth.requestMatchers(HttpMethod.POST, "/api/v1/auth/request", "/api/v1/auth/redeem").permitAll();
                 auth.requestMatchers("/api/v1/auth/me", "/api/v1/auth/logout", "/api/v1/auth/profile",
                         "/api/v1/workspace/**").authenticated();

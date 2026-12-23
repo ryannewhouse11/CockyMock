@@ -55,6 +55,10 @@ export async function api<T>(path: string, data?: unknown): Promise<T> {
       throw new Error("This link has expired or was already used. Request a new one.");
     if (res.status === 403)
       throw new Error("Access denied. Reload to check your session and team permissions.");
+    if (res.status === 409 && path.endsWith("/save"))
+      throw new Error("Revision conflict. Compare the latest version before saving.");
+    if (res.status === 409 && path.includes("/plan"))
+      throw new Error("This item changed. Refresh and compare before saving again.");
     if (res.status === 409 && path.endsWith("/note"))
       throw new Error("This note changed. Reload before editing the latest version.");
     if (res.status === 409)
@@ -63,5 +67,6 @@ export async function api<T>(path: string, data?: unknown): Promise<T> {
       throw new Error("Check your entries, including the email format and required fields.");
     throw new Error("Could not complete this request. Please try again.");
   }
-  return res.status === 204 || res.status === 202 ? (undefined as T) : res.json();
+  const text = await res.text();
+  return text ? JSON.parse(text) : (undefined as T);
 }
