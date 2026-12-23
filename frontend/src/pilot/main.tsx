@@ -9,6 +9,7 @@ import crest from "../../public/assets/cockymock-block-c.png";
 import photo from "../../public/assets/cockymock-team.jpg";
 import "./design.css";
 import "./studio.css";
+import "./exam.css";
 import { ArrowRight, LogOut, Search, ChevronDown, ClipboardList, Menu, X } from "lucide-react";
 const destinations = [
   "Home",

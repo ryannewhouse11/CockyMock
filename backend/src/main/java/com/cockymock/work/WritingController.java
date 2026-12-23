@@ -18,12 +18,13 @@ class WritingController{
     WritingController(TeamData data){this.data=data;}
     enum Kind{DIRECT,CROSS,OPENING,CLOSING,PRETRIAL,WITNESS,ALTERNATE}
     enum Side{PLAINTIFF,DEFENSE}
+    record Passage(@NotNull UUID source,@Min(0) int start,@Min(1) int end){}
     record Block(@NotBlank @Size(max=80) String id,@NotNull @Size(max=180) String section,
         @NotNull @Size(max=30000) String prompt,@NotNull @Size(max=16000) String answer,
         @NotNull @Size(max=3000) String objection,@NotNull @Size(max=3000) String notes,
-        @NotNull @Size(max=5000) String yes,@NotNull @Size(max=5000) String no,UUID evidence,boolean retained){}
+        @NotNull @Size(max=5000) String yes,@NotNull @Size(max=5000) String no,UUID evidence,boolean retained,@Valid Passage passage){}
     record Document(@NotBlank @Size(max=160) String title,@NotNull Kind kind,@NotNull Side side,
-      UUID presenter,@NotNull Set<@NotNull UUID> editors,boolean shared,boolean template,@Min(0) @Max(7200) int target,
+      UUID witness,UUID presenter,@NotNull Set<@NotNull UUID> editors,boolean shared,boolean template,@Min(0) @Max(7200) int target,
       @NotEmpty @Size(max=500) List<@NotNull @Valid Block> blocks){}
     record Revision(@Min(1) int version,@NotEmpty @Size(max=500) List<@NotNull @Valid Block> blocks){}
     record Status(int version,boolean shared,boolean mine,boolean editor,boolean removed,boolean template){}
@@ -42,7 +43,23 @@ class WritingController{
     }
     private void validate(UUID user,UUID team,List<Block> blocks,boolean shared){
         Set<String> ids=new HashSet<>();
+        Map<UUID,String> texts=new HashMap<>();
         for(var b:blocks){
+            // A source selection pins the exact revision, without exposing private annotation data.
+            if(b.passage!=null){
+                var ref=b.passage;
+                check(b.evidence==null);
+                String text=texts.computeIfAbsent(ref.source,key -> {
+                    var rows=data.db.queryForList("SELECT source_text FROM source_revisions WHERE team_id=? AND id=?",
+                        String.class,team,key);
+                    allow(!rows.isEmpty());
+                    return rows.getFirst();
+                });
+                check(ref.start<ref.end && ref.end<=text.length()
+                    && !Character.isLowSurrogate(text.charAt(ref.start))
+                    && !Character.isHighSurrogate(text.charAt(ref.end-1))
+                    && !text.substring(ref.start,ref.end).isBlank());
+            }
             check(ids.add(b.id));
             if(b.evidence!=null)allow(data.db.queryForObject("""
              SELECT EXISTS(SELECT FROM annotations a JOIN source_revisions s ON s.id=a.source_id
@@ -82,11 +99,18 @@ class WritingController{
         check(d.shared||(!d.template&&d.editors.isEmpty()&&d.presenter==null));
         check(d.kind!=Kind.ALTERNATE||alternates(team));
         if(d.presenter!=null)data.member(d.presenter,team);
+        if(d.witness!=null){
+            check(d.kind==Kind.DIRECT||d.kind==Kind.CROSS);
+            allow(data.db.queryForObject("""
+              SELECT EXISTS (SELECT FROM source_revisions WHERE team_id=? AND document_id=?
+                AND series IN ('PACKET','MANUAL'))
+              """,Boolean.class,team,d.witness));
+        }
         validate(user,team,d.blocks,d.shared);
         UUID id=data.db.queryForObject("""
-          INSERT INTO manuscripts(team,author,title,kind,side,presenter,editors,shared,template,target)
-          VALUES(?,?,?,?,?,?,?::uuid[],?,?,?) RETURNING id
-          """,UUID.class,team,user,d.title,d.kind.name(),d.side.name(),d.presenter,editors(team,d.editors),d.shared,d.template,d.target);
+          INSERT INTO manuscripts(team,author,title,kind,side,presenter,editors,shared,template,target,witness)
+          VALUES(?,?,?,?,?,?,?::uuid[],?,?,?,?) RETURNING id
+          """,UUID.class,team,user,d.title,d.kind.name(),d.side.name(),d.presenter,editors(team,d.editors),d.shared,d.template,d.target,d.witness);
         version(id,1,user,d.blocks);
         return id;
     }
@@ -111,9 +135,19 @@ class WritingController{
             editors(team,s.editors),s.presenter,s.target,id,s.version));
         data.audit(user,team,"Document access updated",id);
     }
-    @PostMapping("/{id}/approve/{version}")
+    @PostMapping("/{id}/approve/{version}") @Transactional
     void approve(@AuthenticationPrincipal UUID user,@PathVariable UUID team,@PathVariable UUID id,@PathVariable int version){
         allow(data.captain(user,team)&&permission(team,user,id,true,false).shared);
+        // An incomplete cross can be saved, but never approved, even through an older client.
+        check(Boolean.TRUE.equals(data.db.queryForObject("""
+            SELECT NOT EXISTS (
+                SELECT FROM manuscripts m JOIN manuscript_versions v ON v.doc=m.id AND v.version=m.version
+                CROSS JOIN LATERAL jsonb_array_elements(v.blocks) b
+                WHERE m.id=? AND m.kind='CROSS' AND
+                (b->>'prompt' !~ '[^[:space:]]' OR
+                 (b->>'evidence' IS NULL AND b->'passage'->>'source' IS NULL))
+            )
+            """,Boolean.class,id)));
         changed(data.db.update("UPDATE manuscripts SET approved=? WHERE id=? AND version=?",version,id,version));
     }
     @PostMapping("/{id}/archive/{restore}") @Transactional

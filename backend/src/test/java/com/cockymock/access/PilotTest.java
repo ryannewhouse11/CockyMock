@@ -303,6 +303,36 @@ class PilotTest {
         assertEquals(100,json.readTree(read(path,member)).at("/attempts/0/score").asInt());
         write(path+"/"+quiz+"/start",member,"{}").andExpect(status().isBadRequest());
     }
+    @Test void crossRequiresCitationsOnEveryQuestionForApproval() throws Exception {
+        String path=workspace+"/writing";
+        String source=id(write(sources,captain,"""
+          {"title":"Witness","release":"A","page":2,"firstLine":15,"text":"I was there."}
+          """));
+        UUID witness=db.queryForObject("SELECT document_id FROM source_revisions WHERE id=?",UUID.class,UUID.fromString(source));
+        String first="""
+          {"id":"q1","section":"Notice","prompt":"You were there?","answer":"Yes","objection":"","notes":"","yes":"","no":"",
+           "passage":{"source":"%s","start":0,"end":12}}
+          """.formatted(source).strip();
+        String missing="""
+          {"id":"q2","section":"","prompt":"You attended?","answer":"","objection":"","notes":"","yes":"","no":""}
+          """.strip();
+        String create="""
+          {"title":"Exam","kind":"CROSS","side":"DEFENSE","shared":true,"editors":[],"witness":"%s","blocks":[%s,%s]}
+          """.formatted(witness,first,missing);
+        write(path,captain,create.replace(source,UUID.randomUUID().toString())).andExpect(status().isForbidden());
+        write(path,captain,create.replace(witness.toString(),UUID.randomUUID().toString())).andExpect(status().isForbidden());
+        write(path,captain,create.replace(":12}",":99}")).andExpect(status().isBadRequest());
+        String doc=path+"/"+id(write(path,captain,create));
+        write(doc+"/approve/1",captain,"{}").andExpect(status().isBadRequest());
+        String revision="""
+          {"version":1,"blocks":[%s,%s]}
+          """.formatted(first,first.replace("q1","q2"));
+        write(doc+"/save",captain,revision).andExpect(status().isOk());
+        write(doc+"/approve/2",member,"{}").andExpect(status().isForbidden());
+        write(doc+"/approve/2",captain,"{}").andExpect(status().isOk());
+        assertTrue(read(doc,member).contains(source));
+        assertFalse(read(sources+"/library",member).contains("You were there?"));
+    }
     @Test void writingPrivacy() throws Exception {
         String path=workspace+"/writing";
         String blocks="""

@@ -206,7 +206,7 @@ export function Reader({
         .toLowerCase()
         .includes(query.toLowerCase().trim()),
     );
-  const active = focus && shown.includes(focus) ? focus : draft;
+  const active = focus && (shown.includes(focus) || focus.id.startsWith("range:")) ? focus : draft;
   async function action(h: Mark, verb: string, body: object = {}) {
     if (
       verb === "submit" &&
@@ -310,29 +310,45 @@ export function Reader({
       )}
       <Finder {...{ pages, open, tab }} />
       {work.notice}
-      {["Exams", "Writing", "Training", "Strategy", "Competition"].includes(view) && (
+      {["Training", "Strategy", "Competition"].includes(view) && (
         <>
           <div className="pageHeading noPrint">
-            <small className="eyebrow">
-              {["Exams", "Writing"].includes(view) ? "Examinations" : "Trial preparation"}
-            </small>
-            <h1>{view === "Exams" ? "Quick drafts" : view}</h1>
+            <small className="eyebrow">Trial preparation</small>
+            <h1>{view}</h1>
           </div>
           <div className="tabs noPrint">
-            {(["Exams", "Writing"].includes(view)
-              ? ["Exams", "Writing"]
-              : ["Training", "Strategy", "Competition"]
-            ).map((t) => (
+            {["Training", "Strategy", "Competition"].map((t) => (
               <button key={t} aria-pressed={view === t} onClick={() => tab(t)}>
                 <Glyph name={t} />
-                {t === "Exams" ? "Quick drafts" : t === "Training" ? "Practice sets" : t}
+                {t === "Training" ? "Practice sets" : t}
               </button>
             ))}
           </div>
         </>
       )}
-      {["Writing", "Training", "Strategy", "Competition"].includes(view) ? (
-        props && <Tools key={view} {...props} {...{ pages, entries, open, format }} />
+      {["Exams", "Writing", "Training", "Strategy", "Competition"].includes(view) ? (
+        props && (
+          <Tools
+            key={view}
+            {...props}
+            view={view === "Exams" ? "Writing" : view}
+            {...{ pages, entries, open, format }}
+            refreshSources={async () => {
+              const items = await api<Page[]>(base + "/library");
+              library(items);
+              setIndex(packetIndex(items));
+              setPage((old) => items.find((x) => x.source.id === old?.source.id) ?? items[0]);
+            }}
+            oldDrafts={
+              <Board
+                follow={follow}
+                destination=""
+                view="Exams"
+                {...{ pages, page, entries, save, captain, open, mine, shared, format, carry }}
+              />
+            }
+          />
+        )
       ) : ["Team", "Schedule", "Availability", "Attendance", "Assignments"].includes(view) ? (
         props ? (
           <Planning {...props} />
