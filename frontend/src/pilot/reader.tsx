@@ -40,6 +40,12 @@ export function Reader({
   const [busy, setBusy] = useState(true);
   const [focus, setFocus] = useState<Mark>();
   const [query, setQuery] = useState("");
+  const [target, locate] = useState<number>(),
+    [miss, missing] = useState(false);
+  useEffect(() => {
+    locate(undefined);
+    missing(false);
+  }, [page?.source.id]);
   const paper = useRef<HTMLDivElement>(null);
   const editor = useRef<HTMLDetailsElement>(null);
   async function run(task: () => Promise<void>) {
@@ -437,6 +443,47 @@ export function Reader({
                       />
                     ) : (
                       <>
+                        <form
+                          className="lineJump"
+                          key={page.source.id}
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            const raw = String(new FormData(e.currentTarget).get("line")).trim();
+                            const rows = page.text.split("\n").map((_, i) => lineAt(page, i));
+                            const hits = rows.flatMap((r, i) =>
+                              r === raw || r.split(":")[1] === raw ? [i] : [],
+                            );
+                            missing(hits.length !== 1);
+                            locate(hits.length === 1 ? hits[0] : undefined);
+                            if (hits.length === 1)
+                              paper.current
+                                ?.querySelectorAll(".line")
+                                [hits[0]]?.scrollIntoView({ block: "center" });
+                          }}
+                        >
+                          <label>
+                            Go to line
+                            <input
+                              name="line"
+                              required
+                              placeholder="42 or 8:42"
+                              autoComplete="off"
+                            />
+                          </label>
+                          <button>Go</button>
+                          {miss && (
+                            <small role="alert">
+                              Check the printed number. For repeated lines enter page:line.
+                            </small>
+                          )}
+                        </form>
+                        {entries
+                          .filter((e) => e.kind === "WITNESS" && e.title === page.source.title)
+                          .map((e) => (
+                            <p className="conflict" key={e.id}>
+                              {e.body}
+                            </p>
+                          ))}
                         <p>Select a passage to add a private highlight.</p>
                         <div
                           className="paper"
@@ -463,7 +510,7 @@ export function Reader({
                             return (
                               <span
                                 key={start}
-                                className="line"
+                                className={n === target ? "line located" : "line"}
                                 data-number={
                                   page.source.numbering
                                     ? lineAt(page, n)
