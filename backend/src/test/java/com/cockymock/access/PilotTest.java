@@ -159,6 +159,14 @@ class PilotTest {
         http.perform(get(page).cookie(reader)).andExpect(jsonPath("$.highlights[0].visibility").value("TEAM"))
                 .andExpect(jsonPath("$.highlights[0].note").value("test"))
                 .andExpect(jsonPath("$.highlights[1]").doesNotExist());
+        String discussion="""
+          {"kind":"COMMENT","mark":"%s","title":"Discussion","body":"Test comment"}
+          """.formatted(submitted);
+        String thread=id(write(entries,member,discussion));
+        String reply=discussion.replace("Discussion","Reply").replace("{","{\"point\":\""+thread+"\",");
+        id(write(entries,reader,reply));
+        write(entries,reader,reply.replace(thread,theory)).andExpect(status().isBadRequest());
+        write(entries,member,reply.replace(submitted,mark)).andExpect(status().isBadRequest());
         write(marks+"/"+submitted+"/note",member,edit).andExpect(status().isConflict());
         write(marks+"/"+submitted+"/note",captain,edit).andExpect(status().isNoContent());
         http.perform(get(page.replace(team.toString(),UUID.randomUUID().toString())).cookie(reader))

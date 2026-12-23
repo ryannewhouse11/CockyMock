@@ -1,3 +1,4 @@
+import { WitnessBrief } from "./review";
 import { useState } from "react";
 import type { Page, Mark } from "./api";
 export type Entry = {
@@ -104,9 +105,25 @@ export function Links({
         }
         if (l.kind === "COMMENT")
           return (
-            <p key={l.id}>
-              <strong>{l.byline}</strong> {l.body}
-            </p>
+            <section className="thread" key={l.id}>
+              {l.point && (
+                <small>
+                  Reply to {target?.byline} · {target?.body.slice(0, 90)}
+                </small>
+              )}
+              <p>
+                <strong>{l.byline}</strong> {l.body}
+              </p>
+              <details>
+                <summary>Reply</summary>
+                <Reply
+                  title="Team reply"
+                  submit={(body) =>
+                    save({ kind: "COMMENT", title: "Reply", body, mark: h.id, point: l.id })
+                  }
+                />
+              </details>
+            </section>
           );
         if (l.kind !== "LINK" || !target) return null;
         return (
@@ -246,10 +263,12 @@ export function compare({ p, h }: Evidence, pages: Page[]) {
   if (current(p, pages)) return;
   const next = pages.find((x) => current(x, pages) && x.source.document === p.source.document);
   if (!next) return { status: "Section removed or renamed", next, start: -1 };
-  const start = next.text.indexOf(h.quote);
+  const same = p.text === next.text;
+  const start = same ? h.start : next.text.indexOf(h.quote);
   const repeated =
-    start !== next.text.lastIndexOf(h.quote) ||
-    p.text.indexOf(h.quote) !== p.text.lastIndexOf(h.quote);
+    !same &&
+    (start !== next.text.lastIndexOf(h.quote) ||
+      p.text.indexOf(h.quote) !== p.text.lastIndexOf(h.quote));
   const status =
     start < 0
       ? "Edited or removed"
@@ -329,7 +348,7 @@ export function Board({
   const source = ({ p, h }: Evidence) =>
     p.source.title + " · " + cite(p, h.start, h.end, format) + " · " + p.source.release;
   const card = (v: Evidence) => (
-    <section className="note" key={v.h.id}>
+    <section id={"highlight-" + v.h.id} className="note" key={v.h.id}>
       <button className="jump" onClick={() => open(v.p, v.h)}>
         {source(v)}
       </button>
@@ -560,6 +579,9 @@ export function Board({
                     .map((e) => (
                       <p key={e.id}>{e.body}</p>
                     ))}
+                  {group.length > 0 && (
+                    <WitnessBrief items={group.map((v) => v.h)} entries={entries} />
+                  )}
                   <button onClick={() => open(p)}>Read source</button>
                   {group.length === 0 && (
                     <p>Highlight a passage in the reader to save evidence here.</p>

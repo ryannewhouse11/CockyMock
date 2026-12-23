@@ -21,7 +21,7 @@ class WritingController{
     record Block(@NotBlank @Size(max=80) String id,@NotNull @Size(max=180) String section,
         @NotNull @Size(max=30000) String prompt,@NotNull @Size(max=16000) String answer,
         @NotNull @Size(max=3000) String objection,@NotNull @Size(max=3000) String notes,
-        @NotNull @Size(max=5000) String yes,@NotNull @Size(max=5000) String no,UUID evidence){}
+        @NotNull @Size(max=5000) String yes,@NotNull @Size(max=5000) String no,UUID evidence,boolean retained){}
     record Document(@NotBlank @Size(max=160) String title,@NotNull Kind kind,@NotNull Side side,
       UUID presenter,@NotNull Set<@NotNull UUID> editors,boolean shared,boolean template,@Min(0) @Max(7200) int target,
       @NotEmpty @Size(max=500) List<@NotNull @Valid Block> blocks){}
