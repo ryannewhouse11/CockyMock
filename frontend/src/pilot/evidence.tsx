@@ -68,7 +68,7 @@ export function EvidencePanel({
     return [{ l, tags }];
   });
   return (
-    <details className="panel evidencePanel" open>
+    <details className="panel evidencePanel" open={window.matchMedia("(min-width: 801px)").matches}>
       <summary>Evidence · section {focus + 1}</summary>
       <small>
         {label(side)} · Current releases · {shared ? "Team evidence only" : "Personal and team"}
@@ -88,49 +88,57 @@ export function EvidencePanel({
           ))}
         </select>
       </label>
-      <label>
-        Complaint or theory
-        <select value={point} onChange={(e) => choose(e.target.value)}>
-          <option value="">All points</option>
-          {Array.from(topics, ([k, v]) => (
-            <option key={k} value={k}>
-              {v}
-            </option>
-          ))}
-        </select>
-      </label>
-      <div className="caseChips">
-        {["Supports", "Challenges", "Context"].map((k) => (
-          <button
-            key={k}
-            aria-pressed={direction === k}
-            onClick={() => show(direction === k ? "" : k)}
-          >
-            {k}
-          </button>
-        ))}
-      </div>
-      <label>
-        Category
-        <select value={tag} onChange={(e) => filter(e.target.value)}>
-          <option value="">All categories</option>
-          {Array.from(new Set(pool.flatMap((l) => sideTags(l.mark, side, entries))), (k) => (
-            <option value={k} key={k}>
-              {label(k)}
-            </option>
-          ))}
-        </select>
-      </label>
-      {!shared && (
+      <details className="extraFilters">
+        <summary>
+          More filters
+          {[point, direction, tag, scope].filter(Boolean).length > 0
+            ? " · " + [point, direction, tag, scope].filter(Boolean).length
+            : ""}
+        </summary>
         <label>
-          Visibility
-          <select value={scope} onChange={(e) => set(e.target.value)}>
-            <option value="">All</option>
-            <option>Personal</option>
-            <option>Team</option>
+          Complaint or theory
+          <select value={point} onChange={(e) => choose(e.target.value)}>
+            <option value="">All points</option>
+            {Array.from(topics, ([k, v]) => (
+              <option key={k} value={k}>
+                {v}
+              </option>
+            ))}
           </select>
         </label>
-      )}
+        <div className="caseChips">
+          {["Supports", "Challenges", "Context"].map((k) => (
+            <button
+              key={k}
+              aria-pressed={direction === k}
+              onClick={() => show(direction === k ? "" : k)}
+            >
+              {k}
+            </button>
+          ))}
+        </div>
+        <label>
+          Category
+          <select value={tag} onChange={(e) => filter(e.target.value)}>
+            <option value="">All categories</option>
+            {Array.from(new Set(pool.flatMap((l) => sideTags(l.mark, side, entries))), (k) => (
+              <option value={k} key={k}>
+                {label(k)}
+              </option>
+            ))}
+          </select>
+        </label>
+        {!shared && (
+          <label>
+            Visibility
+            <select value={scope} onChange={(e) => set(e.target.value)}>
+              <option value="">All</option>
+              <option>Personal</option>
+              <option>Team</option>
+            </select>
+          </label>
+        )}
+      </details>
       {entries
         .filter((e) => e.kind === "WITNESS" && e.title === witnesses.get(witness))
         .map((e) => (
@@ -139,7 +147,9 @@ export function EvidencePanel({
           </p>
         ))}
       <div className="bar">
-        <strong>{results.length} matches</strong>
+        <strong>
+          {results.length} {results.length === 1 ? "match" : "matches"}
+        </strong>
         <button
           onClick={() => {
             find("");

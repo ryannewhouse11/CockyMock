@@ -1,3 +1,5 @@
+import { Finder } from "./finder";
+import { Upload, Search } from "lucide-react";
 import { Tools } from "./tools";
 import { useEffect, useRef, useState } from "react";
 import { api, type Page, type Source, type Mark } from "./api";
@@ -14,13 +16,11 @@ export function Reader({
   captain,
   view,
   tab,
-  name,
 }: {
   team: string;
   captain: boolean;
   view: string;
   tab: (v: string) => void;
-  name: string;
 }) {
   const work = useTeam(team);
   const props = work.plan ? { ...work, plan: work.plan, view, tab, captain } : null;
@@ -43,10 +43,7 @@ export function Reader({
   const [query, setQuery] = useState("");
   const [target, locate] = useState<number>(),
     [miss, missing] = useState(false);
-  useEffect(() => {
-    locate(undefined);
-    missing(false);
-  }, [page?.source.id]);
+
   const paper = useRef<HTMLDivElement>(null);
   const editor = useRef<HTMLDetailsElement>(null);
   async function run(task: () => Promise<void>) {
@@ -66,6 +63,8 @@ export function Reader({
     tab("Reader");
     showGroup([]);
     setPage(p);
+    missing(false);
+    locate(at === undefined ? undefined : p.text.slice(0, at).split("\n").length - 1);
     setFocus(h);
     setDraft(undefined);
     setQuery("");
@@ -91,8 +90,10 @@ export function Reader({
     setSources(items.map((p) => p.source));
     const p = items.find((x) => x.source.id === id) ?? items[0];
     if (p) {
-      if (id) open(p);
-      else setPage(p);
+      if (id) {
+        showImport(false);
+        open(p);
+      } else setPage(p);
     }
   }
   const list = load;
@@ -184,7 +185,9 @@ export function Reader({
       ?.scrollIntoView({ block: "center" });
   }
   const [collection, setCollection] = useState("PACKET");
+  const [importing, showImport] = useState(false);
   function upload(target?: string) {
+    showImport(true);
     if (target) setCollection(target);
     tab("Reader");
     requestAnimationFrame(() => {
@@ -234,18 +237,33 @@ export function Reader({
         </div>
       )}
       {error && <p role="alert">{error}</p>}
+      {view === "Questions" && (
+        <div className="pageHeading">
+          <small className="eyebrow">Private discussion</small>
+          <h1>Captain questions</h1>
+        </div>
+      )}
+      <Finder {...{ pages, open, tab }} />
       {work.notice}
       {["Exams", "Writing", "Training", "Strategy", "Competition"].includes(view) && (
-        <div className="tabs noPrint">
-          {(["Exams", "Writing"].includes(view)
-            ? ["Exams", "Writing"]
-            : ["Training", "Strategy", "Competition"]
-          ).map((t) => (
-            <button key={t} aria-pressed={view === t} onClick={() => tab(t)}>
-              {t === "Exams" ? "Quick drafts" : t === "Training" ? "Practice sets" : t}
-            </button>
-          ))}
-        </div>
+        <>
+          <div className="pageHeading noPrint">
+            <small className="eyebrow">
+              {["Exams", "Writing"].includes(view) ? "Examinations" : "Trial preparation"}
+            </small>
+            <h1>{view === "Exams" ? "Quick drafts" : view}</h1>
+          </div>
+          <div className="tabs noPrint">
+            {(["Exams", "Writing"].includes(view)
+              ? ["Exams", "Writing"]
+              : ["Training", "Strategy", "Competition"]
+            ).map((t) => (
+              <button key={t} aria-pressed={view === t} onClick={() => tab(t)}>
+                {t === "Exams" ? "Quick drafts" : t === "Training" ? "Practice sets" : t}
+              </button>
+            ))}
+          </div>
+        </>
       )}
       {["Writing", "Training", "Strategy", "Competition"].includes(view) ? (
         props && <Tools key={view} {...props} {...{ pages, entries, open, format }} />
@@ -258,17 +276,25 @@ export function Reader({
       ) : view === "Home" ? (
         <>
           {props && <Today {...props} />}
-          <Dashboard {...{ pages, entries, captain, open, tab, busy, name }} upload={upload} />
+          <Dashboard {...{ pages, entries, captain, open, tab, busy }} upload={upload} />
         </>
       ) : (
         <>
           {["Reader", "Overview", "Compare", "Changes"].includes(view) && (
             <>
               <div className="welcome">
-                <h1>Case room</h1>
+                <div>
+                  <small className="eyebrow">Case analysis</small>
+                  <h1>Case room</h1>
+                </div>
                 {captain && (
-                  <button className="primary" onClick={() => upload()}>
-                    Add material
+                  <button
+                    className="primary"
+                    aria-expanded={importing && view === "Reader"}
+                    onClick={() => (importing && view === "Reader" ? showImport(false) : upload())}
+                  >
+                    <Upload size={17} />{" "}
+                    {importing && view === "Reader" ? "Close import" : "Add material"}
                   </button>
                 )}
               </div>
@@ -283,6 +309,15 @@ export function Reader({
           )}
           {page && view !== "Questions" && (
             <div className="bar tools">
+              {view === "Reader" && (
+                <button
+                  className="openFinder"
+                  aria-label="Find a section"
+                  onClick={() => document.querySelector<HTMLDialogElement>("#finder")?.showModal()}
+                >
+                  <Search size={18} />
+                </button>
+              )}
               <label>
                 Citations
                 <select value={format} onChange={(e) => formatAs(e.target.value)}>
@@ -291,7 +326,7 @@ export function Reader({
                   <option>Both</option>
                 </select>
               </label>
-              {sources.length > 0 && (
+              {view === "Reader" && sources.length > 0 && (
                 <select
                   aria-label="Witness and release"
                   disabled={busy}
@@ -365,73 +400,75 @@ export function Reader({
             )
           ) : (
             <>
-              {captain && <Packet initial={collection} {...{ base, sources, done: list }} />}
               {captain && (
-                <details ref={editor} className="upload">
-                  <summary>Add a numbered source page</summary>
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      const form = e.currentTarget,
-                        data = Object.fromEntries(new FormData(form));
-                      void run(async () => {
-                        const id = await api<string>(base, {
-                          ...data,
-                          page: Number(data.page),
-                          firstLine: Number(data.firstLine),
-                          document: data.document || null,
+                <div className="importShelf" hidden={!importing}>
+                  <Packet initial={collection} {...{ base, sources, done: list }} />
+                  <details ref={editor} className="upload">
+                    <summary>Add a numbered source page</summary>
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const form = e.currentTarget,
+                          data = Object.fromEntries(new FormData(form));
+                        void run(async () => {
+                          const id = await api<string>(base, {
+                            ...data,
+                            page: Number(data.page),
+                            firstLine: Number(data.firstLine),
+                            document: data.document || null,
+                          });
+                          await list(id);
+                          form.reset();
+                          setQuery("");
+                          if (editor.current) editor.current.open = false;
                         });
-                        await list(id);
-                        form.reset();
-                        setQuery("");
-                        if (editor.current) editor.current.open = false;
-                      });
-                    }}
-                  >
-                    <label>
-                      Source
-                      <select name="document">
-                        <option value="">New document</option>
-                        {Array.from(
-                          new Map(
-                            sources
-                              .filter((s) => s.series === "MANUAL")
-                              .map((s) => [s.document, s.title]),
-                          ),
-                        ).map(([id, t]) => (
-                          <option key={id} value={id}>
-                            New revision of {t}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <div className="pair">
+                      }}
+                    >
                       <label>
-                        Witness or document
-                        <input name="title" required maxLength={160} />
+                        Source
+                        <select name="document">
+                          <option value="">New document</option>
+                          {Array.from(
+                            new Map(
+                              sources
+                                .filter((s) => s.series === "MANUAL")
+                                .map((s) => [s.document, s.title]),
+                            ),
+                          ).map(([id, t]) => (
+                            <option key={id} value={id}>
+                              New revision of {t}
+                            </option>
+                          ))}
+                        </select>
                       </label>
+                      <div className="pair">
+                        <label>
+                          Witness or document
+                          <input name="title" required maxLength={160} />
+                        </label>
+                        <label>
+                          Release name
+                          <input name="release" required maxLength={60} />
+                        </label>
+                        <label>
+                          Packet page
+                          <input type="number" name="page" min="1" defaultValue="1" required />
+                        </label>
+                        <label>
+                          First line
+                          <input type="number" name="firstLine" min="1" defaultValue="1" required />
+                        </label>
+                      </div>
                       <label>
-                        Release name
-                        <input name="release" required maxLength={60} />
+                        Source text · one original line per row, without numbering
+                        <textarea rows={8} required name="text" maxLength={200000} />
                       </label>
-                      <label>
-                        Packet page
-                        <input type="number" name="page" min="1" defaultValue="1" required />
-                      </label>
-                      <label>
-                        First line
-                        <input type="number" name="firstLine" min="1" defaultValue="1" required />
-                      </label>
-                    </div>
-                    <label>
-                      Source text · one original line per row, without numbering
-                      <textarea rows={8} required name="text" maxLength={200000} />
-                    </label>
-                    <button disabled={busy} className="primary">
-                      Save source for team
-                    </button>
-                  </form>
-                </details>
+                      <button disabled={busy} className="primary">
+                        Save source for team
+                      </button>
+                    </form>
+                  </details>
+                </div>
               )}
               {!page ? (
                 <p>
@@ -442,8 +479,8 @@ export function Reader({
               ) : (
                 <div className="workspace" aria-busy={busy}>
                   <article>
-                    <small>
-                      {page.source.release} · Packet page {page.source.page}
+                    <small className="eyebrow">
+                      {page.source.release} · Page {page.source.page}
                     </small>
                     <h2>{page.source.title}</h2>
                     {!current(page, pages) && (
@@ -774,7 +811,7 @@ export function Reader({
                         <h2>
                           Highlights <small>{shown.length}</small>
                         </h2>
-                        <label>
+                        <label className="noteSearch">
                           Find a quote, tag or note
                           <input
                             type="search"
@@ -782,6 +819,15 @@ export function Reader({
                             onChange={(e) => setQuery(e.target.value)}
                           />
                         </label>
+                        {!shown.length && (
+                          <div className="noteEmpty">
+                            <strong>No visible highlights</strong>
+                            <p>
+                              Select text in the reader to tag it, add a note or connect it to a
+                              theory.
+                            </p>
+                          </div>
+                        )}
                         {overlaps.length > 0 && (
                           <button
                             onClick={() => {

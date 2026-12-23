@@ -6,7 +6,8 @@ import "./pilot.css";
 import "./workspace.css";
 import crest from "../../public/assets/cockymock-block-c.png";
 import photo from "../../public/assets/cockymock-team.jpg";
-import { ArrowRight, LogOut } from "lucide-react";
+import "./design.css";
+import { ArrowRight, LogOut, Search, ChevronDown, ClipboardList, Menu, X } from "lucide-react";
 const destinations = [
   "Home",
   "Schedule",
@@ -87,18 +88,58 @@ function Pilot() {
   const current = user?.teams[team];
   const [view, setView] = useState(route);
   useEffect(() => {
-    const navigate = () => setView(route());
+    const navigate = () => {
+      setView(route());
+      setMenu(null);
+    };
     window.addEventListener("hashchange", navigate);
     return () => window.removeEventListener("hashchange", navigate);
   }, []);
+  const [menu, setMenu] = useState<"profile" | "navigation" | null>(null);
+  useEffect(() => {
+    const shortcut = (event: KeyboardEvent) => {
+      const finder = document.querySelector<HTMLDialogElement>("#finder");
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k" && finder) {
+        event.preventDefault();
+        setMenu(null);
+        finder.showModal();
+      }
+    };
+    document.addEventListener("keydown", shortcut);
+    return () => document.removeEventListener("keydown", shortcut);
+  }, []);
+  useEffect(() => {
+    document.title = view + " · CockyMock";
+  }, [view]);
+  useEffect(() => {
+    if (!menu) return;
+    const dismiss = (e: PointerEvent) => {
+      if (!(e.target as Element).closest("header")) setMenu(null);
+    };
+    const escape = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        document
+          .querySelector<HTMLButtonElement>(menu === "profile" ? ".identity" : ".navToggle")
+          ?.focus();
+        setMenu(null);
+      }
+    };
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [menu]);
   function tab(v: string) {
+    setMenu(null);
     setView(v);
     if (location.hash !== "#" + v) location.hash = v;
     window.scrollTo(0, 0);
   }
   const active = !!(user?.onboarded && current);
   const brand = (
-    <a className="brand-lockup" href="#Home">
+    <a className="brand-lockup" href="#Home" onClick={() => tab("Home")}>
       <img src={crest} alt="" />
       CockyMock
     </a>
@@ -106,55 +147,142 @@ function Pilot() {
   return (
     <>
       {user && (
-        <header>
+        <header
+          className="mast"
+          onBlur={(e) => {
+            if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setMenu(null);
+          }}
+        >
           {brand}
           {active && (
-            <nav aria-label="Workspace">
-              {["Home", "Case room", "Schedule", "Exams", "Training", "Questions", "Team"].map(
-                (t) => (
-                  <button
-                    key={t}
-                    aria-pressed={
-                      t === "Case room"
-                        ? ["Reader", "Overview", "Compare", "Changes"].includes(view)
-                        : t === "Schedule"
-                          ? ["Schedule", "Assignments", "Attendance", "Availability"].includes(view)
-                          : t === "Exams"
-                            ? ["Exams", "Writing"].includes(view)
-                            : t === "Training"
-                              ? ["Training", "Strategy", "Competition"].includes(view)
-                              : view === t
-                    }
-                    onClick={() => tab(t === "Case room" ? "Reader" : t)}
-                  >
-                    {t}
-                  </button>
-                ),
-              )}
-            </nav>
-          )}
-          {user && (
             <>
-              <span className="avatar" title={user.email}>
-                {user.firstName?.[0]}
-                {user.lastName?.[0]}
-              </span>
               <button
-                disabled={busy}
-                onClick={() =>
-                  run(async () => {
-                    await api("auth/logout", {});
-                    location.replace("/");
-                  })
-                }
+                className="navToggle"
+                aria-expanded={menu === "navigation"}
+                aria-controls="siteNav"
+                aria-label="Navigation"
+                onClick={() => setMenu(menu === "navigation" ? null : "navigation")}
               >
-                <LogOut size={16} /> Sign out
+                {menu === "navigation" ? <X /> : <Menu />}
               </button>
+              <nav
+                id="siteNav"
+                className={menu === "navigation" ? "expanded" : ""}
+                aria-label="Workspace"
+              >
+                {["Home", "Case room", "Schedule", "Exams", "Training", "Questions", "Team"].map(
+                  (t) => (
+                    <button
+                      key={t}
+                      aria-pressed={
+                        t === "Case room"
+                          ? ["Reader", "Overview", "Compare", "Changes"].includes(view)
+                          : t === "Schedule"
+                            ? ["Schedule", "Assignments", "Attendance", "Availability"].includes(
+                                view,
+                              )
+                            : t === "Exams"
+                              ? ["Exams", "Writing"].includes(view)
+                              : t === "Training"
+                                ? ["Training", "Strategy", "Competition"].includes(view)
+                                : view === t
+                      }
+                      onClick={() => tab(t === "Case room" ? "Reader" : t)}
+                    >
+                      {t}
+                    </button>
+                  ),
+                )}
+              </nav>
             </>
           )}
+          <div className="accountActions">
+            {active && (
+              <button
+                aria-label="Search workspace"
+                title="Search workspace (Ctrl or ⌘ K)"
+                className="findButton"
+                onClick={() => {
+                  setMenu(null);
+                  document.querySelector<HTMLDialogElement>("#finder")?.showModal();
+                }}
+              >
+                <Search size={20} />
+              </button>
+            )}
+            <div className="profile">
+              <button
+                className="identity"
+                aria-label="Account and team"
+                aria-expanded={menu === "profile"}
+                onClick={() => setMenu(menu === "profile" ? null : "profile")}
+              >
+                <span className="avatar">
+                  {user.firstName?.[0]}
+                  {user.lastName?.[0]}
+                </span>
+                <span className="person">
+                  {user.firstName} {user.lastName}
+                  <small>{current?.role === "CAPTAIN" ? "Captain" : "Member"}</small>
+                </span>
+                <ChevronDown size={15} />
+              </button>
+              {menu === "profile" && (
+                <div className="profileMenu">
+                  <strong>
+                    {user.firstName} {user.lastName}
+                  </strong>
+                  <small>{user.email}</small>
+                  {active && (
+                    <div className="context">
+                      <span>{current.role === "CAPTAIN" ? "Captain" : "Member"}</span>
+                      <select
+                        aria-label="Current team"
+                        value={team}
+                        onChange={(e) => {
+                          setMenu(null);
+                          setTeam(Number(e.target.value));
+                          tab("Home");
+                          setMessage("");
+                          setError("");
+                        }}
+                      >
+                        {user.teams.map((t, i) => (
+                          <option key={t.id} value={i}>
+                            {t.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+                  <button
+                    disabled={busy}
+                    onClick={() =>
+                      run(async () => {
+                        await api("auth/logout", {});
+                        location.replace("/");
+                      })
+                    }
+                  >
+                    <LogOut size={16} /> Sign out
+                  </button>
+                </div>
+              )}
+            </div>
+            {active && (
+              <button
+                className="primary assignmentLink"
+                aria-label="My assignments"
+                onClick={() => tab("Assignments")}
+              >
+                <ClipboardList size={17} />
+                <span>Assignments</span>
+              </button>
+            )}
+          </div>
         </header>
       )}
-      <main className={user === null ? "sign-in-page" : ""}>
+      <main className={user === null ? "sign-in-page" : "desk"} data-view={view}>
         {user === null && (
           <section className="sign-in-brand">
             <img
@@ -325,27 +453,8 @@ function Pilot() {
             <p role="status">No active team. Ask your captain to check your membership.</p>
           ) : (
             <>
-              <div className="context">
-                <span>{current.role === "CAPTAIN" ? "Captain" : "Member"}</span>
-                <select
-                  aria-label="Current team"
-                  value={team}
-                  onChange={(e) => {
-                    setTeam(Number(e.target.value));
-                    tab("Home");
-                    setMessage("");
-                    setError("");
-                  }}
-                >
-                  {user.teams.map((t, i) => (
-                    <option key={t.id} value={i}>
-                      {t.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
               {view === "Team" && (
-                <article>
+                <article className="teamHeader">
                   <small className="eyebrow">My team</small>
                   <h1>{current.name}</h1>
                   <p>
@@ -379,7 +488,6 @@ function Pilot() {
               <Reader
                 view={view}
                 tab={tab}
-                name={user.firstName}
                 key={current.id}
                 team={current.id}
                 captain={current.role === "CAPTAIN"}
