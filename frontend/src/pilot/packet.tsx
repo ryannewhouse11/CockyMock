@@ -1,3 +1,4 @@
+import { pdfRows } from "./pdfRows";
 /// <reference types="vite/client" />
 import { useState } from "react";
 import { api, type Source } from "./api";
@@ -21,29 +22,7 @@ async function extract(file: File, progress: (n: string) => void) {
     for (let n = 1; n <= doc.numPages; n++) {
       progress("Reading page " + n + " of " + doc.numPages);
       const page = await doc.getPage(n);
-      const rows: { y: number; parts: { x: number; right: number; text: string }[] }[] = [];
-      for (const item of (await page.getTextContent()).items) {
-        if (!("str" in item) || !item.str.trim()) continue;
-        const [, , , , x, y] = item.transform;
-        let row = rows.find((r) => Math.abs(r.y - y) < 2.8);
-        if (!row) {
-          row = { y, parts: [] };
-          rows.push(row);
-        }
-        row.parts.push({ x, right: x + item.width, text: item.str.trim() });
-      }
-      const lines = rows
-        .sort((a, b) => b.y - a.y)
-        .map((r) =>
-          r.parts
-            .sort((a, b) => a.x - b.x)
-            .map(
-              (part, i, parts) => (i && part.x - parts[i - 1].right > 1.4 ? " " : "") + part.text,
-            )
-            .join("")
-            .replace(/\s+/g, " ")
-            .trim(),
-        );
+      const lines = pdfRows(await page.getTextContent()).map((row) => row.text);
       const top = lines.slice(0, 10);
       const compact = top.join("").replace(/\s+/g, "").toLowerCase();
       const exhibit = top

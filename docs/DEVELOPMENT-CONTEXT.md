@@ -67,3 +67,7 @@ The primary laptop dual-boots Windows and Ubuntu on separate SSDs. It has an Int
 ## After workstation setup
 
 Plan Spring Boot initialization and the Maven Wrapper, relational schema design, PostgreSQL connectivity and Flyway, then identity, membership and permission tests. Connect the React client incrementally. Use hybrid TDD with JUnit, Mockito, Spring Boot Test, MockMvc, Spring Security Test and Testcontainers. Add Vitest, React Testing Library and Playwright for browser workflows. Verify scope against the project board before opening more issues.
+
+### December 23 · Original pages and competition printing
+
+PDF import and highlights share row ordering. Check printed line numbers, repeated testimony, edited lines and multi-page selections when changing extraction. Examination printouts use Letter pages with page numbers in browsers that support CSS margin boxes. Check Full, Witness and Questions only separately. Physical printer verification remains open.
