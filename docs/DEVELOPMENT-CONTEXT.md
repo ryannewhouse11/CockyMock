@@ -88,7 +88,7 @@ Verification uses the regular and hosted frontend builds, TypeScript and isolate
 
 ### December 23 · Direct and cross editors
 
-Exams opens the witness, side and visibility picker. Direct uses an outline and paired question and answer fields. Case room opens the source for the active row. Pick a line or select text and attach the excerpt. Cross places the affidavit beside collapsible pockets. Click a line number, Shift-click an end line or select text, then link it to the active question or draft another. Drag a handle or use its arrow keys to change order.
+Exams opens the witness, side and visibility picker. Direct shows a continuous script with numbered sections, questions and italic expected answers. Select a question to link a highlight in Case analysis or attach a specific passage from the Affidavit tab. Highlights default to the current witness. Searching includes other witnesses. Phones open the panel inline. Rehearse opens presentation mode. Cross places the affidavit beside collapsible pockets. Click a line number, Shift-click an end line or select text, then link it to the active question or draft another. Drag a handle or use its arrow keys to change order.
 
 Open full exam retains revision review, comments, timing, printing and captain controls. Private quick drafts remain available on the Exams page for members who have them. Earlier manuscripts still open from their document cards. Flyway V7 adds the optional witness document ID. A new passage stores the source revision and character offsets independently of any personal annotations. Existing annotation links still work. Incomplete crosses can be saved. Approval requires a question and source on every row.
 

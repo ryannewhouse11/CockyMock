@@ -528,12 +528,16 @@ function Editor({
             saving,
             switchTo,
             close,
-            pace,
             refreshSources,
           }}
           failed={!!error}
           cursor={(block, position) => {
             cursor.current = { block, position };
+          }}
+          rehearse={() => {
+            mode(true);
+            setFull(true);
+            window.scrollTo(0, 0);
           }}
           expand={() => setFull(true)}
         />
